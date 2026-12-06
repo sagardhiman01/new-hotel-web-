@@ -38,11 +38,11 @@
     </main>
 
     <!-- Dish Modal -->
-    <div id="dishModal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.85);z-index:9999;align-items:center;justify-content:center;padding:1rem;">
-        <div style="background:var(--adm-surface);border:1px solid var(--adm-border-gold);border-radius:12px;width:100%;max-width:550px;padding:2rem;box-shadow:0 25px 60px rgba(0,0,0,0.8);">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;border-bottom:1px solid var(--adm-border);padding-bottom:1rem;">
+    <div id="dishModal" class="adm-modal-backdrop">
+        <div class="adm-modal-card" style="max-width:560px;">
+            <div class="adm-modal-header">
                 <h3 class="font-heading" id="dishModalTitle" style="color:var(--adm-gold);font-size:1.2rem;">Add Menu Item</h3>
-                <button type="button" onclick="closeDishModal()" style="background:none;border:none;color:#fff;font-size:1.5rem;cursor:pointer;">&times;</button>
+                <button type="button" class="adm-modal-close" onclick="closeDishModal()" aria-label="Close modal">&times;</button>
             </div>
 
             <form id="dishForm">

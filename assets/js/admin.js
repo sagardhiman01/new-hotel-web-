@@ -150,10 +150,169 @@ function initAdminPage(activePageName, pageTitle = 'Executive Portal') {
                 <a href="../index.html" target="_blank" class="btn btn-adm-gold btn-adm-sm" style="text-decoration:none;">Live Website ↗</a>
             </div>
         `;
+
+        document.getElementById('sidebarToggle')?.addEventListener('click', () => {
+            sidebar?.classList.toggle('open');
+        });
     }
+}
+
+const HOTEL_IMAGE_PRESETS = [
+    { label: 'Deluxe Room', path: 'assets/images/room-deluxe.jpg' },
+    { label: 'Luxury Suite', path: 'assets/images/room-luxury.jpg' },
+    { label: 'Royal Suite', path: 'assets/images/room-suite.jpg' },
+    { label: 'Facade', path: 'assets/images/facade.jpg' },
+    { label: 'Banquet Hall', path: 'assets/images/banquet.jpg' },
+    { label: 'Sky Lounge', path: 'assets/images/rooftop.jpg' },
+    { label: 'Pool Zone', path: 'assets/images/pool.jpg' },
+    { label: 'Conference', path: 'assets/images/conference.jpg' },
+    { label: 'Fine Dining', path: 'assets/images/dining.jpg' }
+];
+
+function resolveAdminImageUrl(url, fallback = 'assets/images/room-deluxe.jpg') {
+    const src = (url || fallback || '').trim();
+    if (!src) return `../${fallback}`;
+    if (/^(data:|blob:|https?:\/\/|\/|\.\.\/)/i.test(src)) return src;
+    return `../${src}`;
+}
+
+function compressImageFile(file, maxSize = 1200, quality = 0.82) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Could not read selected photo.'));
+        reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('Invalid image file.'));
+            img.onload = () => {
+                let { width, height } = img;
+                if (width > maxSize || height > maxSize) {
+                    if (width >= height) {
+                        height = Math.round((height * maxSize) / width);
+                        width = maxSize;
+                    } else {
+                        width = Math.round((width * maxSize) / height);
+                        height = maxSize;
+                    }
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, width, height);
+                const mime = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+                resolve(canvas.toDataURL(mime, quality));
+            };
+            img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+    });
+}
+
+function setPhotoPickerValue(inputId, url, labelText = null) {
+    const input = document.getElementById(inputId);
+    const picker = document.querySelector(`[data-photo-picker-for="${inputId}"]`);
+    if (!input) return;
+
+    const fallback = input.getAttribute('data-default-image') || 'assets/images/room-deluxe.jpg';
+    const finalUrl = (url || fallback).trim();
+    input.value = finalUrl;
+
+    if (!picker) return;
+    const thumb = picker.querySelector('.adm-photo-thumb');
+    const status = picker.querySelector('.adm-photo-status');
+    if (thumb) thumb.src = resolveAdminImageUrl(finalUrl, fallback);
+    if (status) {
+        if (labelText) {
+            status.textContent = labelText;
+        } else if (finalUrl.startsWith('data:')) {
+            status.textContent = 'Selected from device gallery (ready to save)';
+        } else {
+            const fileName = finalUrl.split('/').pop();
+            status.textContent = `Active photo: ${fileName}`;
+        }
+    }
+
+    picker.querySelectorAll('.adm-preset-item').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-path') === finalUrl);
+    });
+}
+
+function initPhotoPicker({ inputId, containerId, defaultImage = 'assets/images/room-deluxe.jpg' }) {
+    const input = document.getElementById(inputId);
+    const container = document.getElementById(containerId);
+    if (!input || !container) return;
+
+    input.setAttribute('data-default-image', defaultImage);
+    if (!input.value) input.value = defaultImage;
+
+    const presetsHtml = HOTEL_IMAGE_PRESETS.map(p => `
+        <button type="button" class="adm-preset-item" data-path="${p.path}" title="${p.label}">
+            <img src="../${p.path}" alt="${p.label}">
+            <span>${p.label}</span>
+        </button>
+    `).join('');
+
+    container.innerHTML = `
+        <div class="adm-photo-picker" data-photo-picker-for="${inputId}">
+            <input type="file" accept="image/*" style="display:none;" class="adm-photo-file-input">
+            <img src="${resolveAdminImageUrl(input.value, defaultImage)}" alt="Selected Photo" class="adm-photo-thumb" title="Click to open photo gallery">
+            <div class="adm-photo-meta">
+                <div class="adm-photo-actions">
+                    <button type="button" class="btn btn-adm-gold btn-adm-sm adm-open-gallery-btn">Open Photo Gallery</button>
+                    <button type="button" class="btn btn-adm-secondary btn-adm-sm adm-toggle-presets-btn">Hotel Library</button>
+                </div>
+                <div class="adm-photo-status">Click "Open Photo Gallery" to pick a photo from your device</div>
+            </div>
+            <div class="adm-preset-grid">
+                ${presetsHtml}
+            </div>
+        </div>
+    `;
+
+    const picker = container.querySelector('.adm-photo-picker');
+    const fileInput = picker.querySelector('.adm-photo-file-input');
+    const thumb = picker.querySelector('.adm-photo-thumb');
+    const openBtn = picker.querySelector('.adm-open-gallery-btn');
+    const togglePresetsBtn = picker.querySelector('.adm-toggle-presets-btn');
+    const presetGrid = picker.querySelector('.adm-preset-grid');
+
+    const openFileDialog = () => fileInput.click();
+    openBtn.addEventListener('click', openFileDialog);
+    thumb.addEventListener('click', openFileDialog);
+
+    togglePresetsBtn.addEventListener('click', () => {
+        presetGrid.classList.toggle('open');
+    });
+
+    presetGrid.querySelectorAll('.adm-preset-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const path = btn.getAttribute('data-path');
+            setPhotoPickerValue(inputId, path);
+            presetGrid.classList.remove('open');
+        });
+    });
+
+    fileInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+            const dataUrl = await compressImageFile(file);
+            setPhotoPickerValue(inputId, dataUrl, `Selected: ${file.name}`);
+            showAdminToast('Photo selected from gallery!');
+        } catch (err) {
+            showAdminToast(err.message || 'Could not load selected image', 'danger');
+        } finally {
+            fileInput.value = '';
+        }
+    });
+
+    setPhotoPickerValue(inputId, input.value);
 }
 
 window.initAdminPage = initAdminPage;
 window.showAdminToast = showAdminToast;
 window.formatINR = formatINR;
 window.formatDate = formatDate;
+window.resolveAdminImageUrl = resolveAdminImageUrl;
+window.initPhotoPicker = initPhotoPicker;
+window.setPhotoPickerValue = setPhotoPickerValue;

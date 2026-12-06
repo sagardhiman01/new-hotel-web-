@@ -261,16 +261,21 @@ const HotelStore = {
             localStorage.setItem(STORAGE_KEY_ROOMS, JSON.stringify(DEFAULT_ROOMS));
             return DEFAULT_ROOMS;
         }
-        return JSON.parse(data);
+        try {
+            const parsed = JSON.parse(data);
+            return Array.isArray(parsed) ? parsed : DEFAULT_ROOMS;
+        } catch (e) {
+            return DEFAULT_ROOMS;
+        }
     },
     saveRoom(room) {
         const rooms = this.getRooms();
         if (room.id) {
-            const idx = rooms.findIndex(r => r.id === Number(room.id));
+            const idx = rooms.findIndex(r => Number(r.id) === Number(room.id));
             if (idx !== -1) {
-                rooms[idx] = { ...rooms[idx], ...room };
+                rooms[idx] = { ...rooms[idx], ...room, id: Number(room.id) };
             } else {
-                rooms.push(room);
+                rooms.push({ ...room, id: Number(room.id) });
             }
         } else {
             room.id = Date.now();
@@ -280,7 +285,7 @@ const HotelStore = {
         return rooms;
     },
     deleteRoom(id) {
-        const rooms = this.getRooms().filter(r => r.id !== Number(id));
+        const rooms = this.getRooms().filter(r => Number(r.id) !== Number(id));
         localStorage.setItem(STORAGE_KEY_ROOMS, JSON.stringify(rooms));
         return rooms;
     },

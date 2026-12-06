@@ -73,58 +73,70 @@ function hydrateSiteSettings() {
     });
 }
 
-// 2. Populate Rooms in Booking Modal
-function hydrateBookingModalRooms() {
-    if (!window.HotelStore) return;
-    const select = document.getElementById('modalRoomSelect');
-    if (!select) return;
+// Helper to compute room pricing cleanly
+function getRoomPricing(room) {
+    const regularPrice = Number(room.price_per_night) || 0;
+    const rawDiscount = room.discount_price;
+    const discountPrice = (rawDiscount !== null && rawDiscount !== '' && rawDiscount !== undefined)
+        ? Number(rawDiscount)
+        : null;
+    const effectivePrice = (discountPrice !== null && discountPrice > 0) ? discountPrice : regularPrice;
+    const hasDiscount = discountPrice !== null && discountPrice > 0 && regularPrice > discountPrice;
+    return { regularPrice, discountPrice, effectivePrice, hasDiscount };
+}
 
-    const rooms = HotelStore.getRooms();
-    if (Array.isArray(rooms) && rooms.length > 0) {
-        select.innerHTML = '<option value="">-- Choose your preferred room --</option>';
-        rooms.forEach(room => {
-            const opt = document.createElement('option');
-            const price = room.discount_price || room.price_per_night;
-            opt.value = room.id;
-            opt.setAttribute('data-price', price);
-            opt.textContent = `${room.title} (${formatINR(price)} / night)`;
-            select.appendChild(opt);
-        });
+function populateRoomSelect(select, rooms, includePlaceholder = false) {
+    if (!select || !Array.isArray(rooms) || rooms.length === 0) return;
+    const previousValue = select.value;
+    select.innerHTML = includePlaceholder ? '<option value="">-- Choose your preferred room --</option>' : '';
+
+    rooms.forEach(room => {
+        const opt = document.createElement('option');
+        const { effectivePrice } = getRoomPricing(room);
+        opt.value = room.id;
+        opt.setAttribute('data-price', effectivePrice);
+        opt.textContent = `${room.title} (${formatINR(effectivePrice)} / night)`;
+        select.appendChild(opt);
+    });
+
+    if (previousValue && rooms.some(r => String(r.id) === String(previousValue))) {
+        select.value = previousValue;
+    } else if (!includePlaceholder && rooms.length > 0) {
+        select.value = String((rooms[1] || rooms[0]).id);
     }
 }
 
-// 3. Dynamic Hydration for Rooms Page
-function hydrateRoomsPage() {
-    const container = document.getElementById('roomsCatalogContainer');
-    if (!container || !window.HotelStore) return;
-
+// 2. Populate Rooms in Booking Modal & Quick Booking Bar
+function hydrateBookingModalRooms() {
+    if (!window.HotelStore) return;
     const rooms = HotelStore.getRooms();
-    if (!Array.isArray(rooms) || rooms.length === 0) return;
+    populateRoomSelect(document.getElementById('modalRoomSelect'), rooms, true);
+    populateRoomSelect(document.getElementById('quickRoomCategory'), rooms, false);
+}
+
+// Shared renderer for Room Cards (Index & Rooms pages)
+function renderRoomCards(container, rooms) {
+    if (!container || !Array.isArray(rooms) || rooms.length === 0) return;
 
     container.innerHTML = '';
     rooms.forEach((room, idx) => {
         const isReversed = idx % 2 === 1;
         const amenitiesHtml = (room.amenities || []).map(a => `<span class="amenity-pill">${a}</span>`).join('');
-        const price = room.discount_price || room.price_per_night;
-        const originalPrice = room.price_per_night ? `<span style="color:var(--text-dim);text-decoration:line-through;font-size:0.9rem;margin-right:0.5rem;">${formatINR(room.price_per_night)}</span>` : '';
+        const { regularPrice, effectivePrice, hasDiscount } = getRoomPricing(room);
+        const originalPrice = hasDiscount
+            ? `<span style="text-decoration:line-through;color:var(--text-muted);font-size:0.95rem;margin-right:0.5rem;">${formatINR(regularPrice)}</span>`
+            : '';
 
         const card = document.createElement('div');
         card.className = 'suite-card-magazine';
-        
+
         card.innerHTML = `
             <div class="suite-photo-wrap" style="${isReversed ? 'order:2;' : ''}">
                 <img src="${room.image_url || 'assets/images/room-luxury.jpg'}" alt="${room.title}" loading="lazy">
                 ${room.badge ? `<span class="suite-badge">${room.badge}</span>` : ''}
             </div>
             <div class="suite-details-wrap" style="${isReversed ? 'order:1;' : ''}">
-                <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:0.5rem;flex-wrap:wrap;gap:0.5rem;">
-                    <span class="suite-class-eyebrow" style="margin-bottom:0;">${room.category || 'Luxury'} Class</span>
-                    <div>
-                        ${originalPrice}
-                        <span class="suite-rate-num">${formatINR(price)}</span>
-                        <span class="suite-rate-period">/ night</span>
-                    </div>
-                </div>
+                <div class="suite-class-eyebrow">${room.category || 'Luxury'} Class</div>
                 <h2 class="suite-title">${room.title}</h2>
                 <div class="suite-specs-row">
                     <span>${room.bed_type || 'King Bed'}</span> • <span>${room.capacity_adults || 2} Adults</span> • <span>${room.size_sqft || 400} sq.ft</span> • <span>${room.view_type || 'City View'}</span>
@@ -132,21 +144,86 @@ function hydrateRoomsPage() {
                 <p class="suite-desc">
                     ${room.short_desc || room.full_desc || ''}
                 </p>
-                <div style="display:flex;flex-wrap:wrap;gap:0.3rem;margin-bottom:1.5rem;">
+                <div style="margin-bottom:1.5rem;">
                     ${amenitiesHtml}
                 </div>
-                <div class="suite-pricing-action" style="border-top:none;padding-top:0;">
-                    <button type="button" class="btn btn-gold btn-sm" data-open-booking data-room-id="${room.id}" style="flex:1;">Reserve Suite</button>
-                    <a href="tel:7534999777" class="btn btn-outline-gold btn-sm">Direct Desk</a>
+                <div class="suite-pricing-action">
+                    <div>
+                        ${originalPrice}
+                        <span class="suite-rate-num">${formatINR(effectivePrice)}</span>
+                        <span class="suite-rate-period">/ night</span>
+                    </div>
+                    <button type="button" class="btn btn-gold btn-sm" data-open-booking data-room-id="${room.id}">
+                        Reserve Suite
+                    </button>
                 </div>
             </div>
         `;
         container.appendChild(card);
     });
+}
 
-    if (typeof attachBookingTriggers === 'function') {
-        attachBookingTriggers();
-    }
+// 3. Dynamic Hydration for Home & Rooms Pages + Comparison Table
+function hydrateRoomsComparisonTable(rooms) {
+    const table = document.getElementById('roomsComparisonTable');
+    if (!table || !Array.isArray(rooms) || rooms.length === 0) return;
+
+    const headerCells = rooms.map((room, idx) => {
+        const isHighlight = idx === 1;
+        return `<th style="padding:1.1rem 1.4rem;text-align:center;font-family:var(--font-serif);color:${isHighlight ? 'var(--gold-dark)' : 'var(--text-primary)'};font-size:0.95rem;${isHighlight ? 'background:rgba(212,143,31,0.08);' : ''}">${room.title}</th>`;
+    }).join('');
+
+    const specs = [
+        { label: 'Room Size', render: r => `${r.size_sqft || 400} sq.ft` },
+        { label: 'Bedding Type', render: r => r.bed_type || 'King Bed' },
+        { label: 'Maximum Adults', render: r => `${r.capacity_adults || 2} Adults` },
+        { label: 'View Type', render: r => r.view_type || 'City View' },
+        {
+            label: 'Direct Online Tariff',
+            isPrice: true,
+            render: r => {
+                const { regularPrice, effectivePrice, hasDiscount } = getRoomPricing(r);
+                const strike = hasDiscount ? `<div style="text-decoration:line-through;color:var(--text-muted);font-size:0.8rem;">${formatINR(regularPrice)}</div>` : '';
+                return `${strike}<strong style="color:var(--gold-dark);font-size:1.15rem;">${formatINR(effectivePrice)}</strong><br><span style="font-size:0.75rem;color:var(--text-muted);">+ taxes</span>`;
+            }
+        }
+    ];
+
+    const bodyRows = specs.map((spec, rowIdx) => {
+        const isLast = rowIdx === specs.length - 1;
+        const rowBorder = isLast ? '' : 'border-bottom:1px solid var(--border-subtle);';
+        const pad = spec.isPrice ? '1.2rem 1.4rem' : '1rem 1.4rem';
+        const cells = rooms.map((room, colIdx) => {
+            const isHighlight = colIdx === 1;
+            const bg = isHighlight ? 'background:rgba(212,143,31,0.04);' : '';
+            const fw = (isHighlight && !spec.isPrice) ? 'font-weight:600;' : '';
+            return `<td style="padding:${pad};text-align:center;${bg}${fw}">${spec.render(room)}</td>`;
+        }).join('');
+
+        return `<tr style="${rowBorder}"><td style="padding:${pad};font-weight:600;color:var(--text-primary);">${spec.label}</td>${cells}</tr>`;
+    }).join('');
+
+    table.innerHTML = `
+        <thead>
+            <tr style="background:var(--bg-surface-elevated);border-bottom:2px solid var(--gold);">
+                <th style="padding:1.1rem 1.4rem;text-align:left;font-family:var(--font-serif);color:var(--text-primary);font-size:0.95rem;">Features</th>
+                ${headerCells}
+            </tr>
+        </thead>
+        <tbody style="font-size:0.85rem;color:var(--text-secondary);">
+            ${bodyRows}
+        </tbody>
+    `;
+}
+
+function hydrateRoomsPage() {
+    if (!window.HotelStore) return;
+    const rooms = HotelStore.getRooms();
+    if (!Array.isArray(rooms) || rooms.length === 0) return;
+
+    renderRoomCards(document.getElementById('homeRoomsContainer'), rooms);
+    renderRoomCards(document.getElementById('roomsCatalogContainer'), rooms);
+    hydrateRoomsComparisonTable(rooms);
 }
 
 // 4. Dynamic Hydration for Dining Page
@@ -165,6 +242,7 @@ function hydrateDiningPage() {
         let dishesHtml = '';
         (cat.items || []).forEach(item => {
             const vegIcon = item.dietary === 'veg' ? '<span class="dietary-symbol veg"></span>' : '<span class="dietary-symbol nonveg"></span>';
+            const specialTag = item.is_special ? '<span style="font-size:0.7rem;color:var(--gold);margin-left:0.4rem;">★ Chef\'s Special</span>' : '';
 
             dishesHtml += `
                 <div>
@@ -230,8 +308,7 @@ function handleBookingSubmit(form) {
     const selectedRoom = rooms.find(r => r.id === Number(payload.room_id)) || rooms[0];
     if (selectedRoom) {
         payload.room_title = selectedRoom.title;
-        const rate = selectedRoom.discount_price || selectedRoom.price_per_night;
-        payload.total_price = rate;
+        payload.total_price = getRoomPricing(selectedRoom).effectivePrice;
     }
 
     setTimeout(() => {
@@ -285,13 +362,17 @@ function handleContactSubmit(form) {
     }, 400);
 }
 
-// Initialize on DOM Ready
-document.addEventListener('DOMContentLoaded', () => {
+function hydrateAllPublicSections() {
     hydrateSiteSettings();
     hydrateBookingModalRooms();
     hydrateRoomsPage();
     hydrateDiningPage();
     hydrateGalleryPage();
+}
+
+// Initialize on DOM Ready
+document.addEventListener('DOMContentLoaded', () => {
+    hydrateAllPublicSections();
 
     // Attach booking form listener
     const bookingForm = document.getElementById('globalBookingForm');
@@ -309,5 +390,18 @@ document.addEventListener('DOMContentLoaded', () => {
             e.preventDefault();
             handleContactSubmit(contactForm);
         });
+    }
+});
+
+// Keep open tabs & bfcache pages synchronized when Admin updates data
+window.addEventListener('storage', (e) => {
+    if (e.key && e.key.startsWith('varn_hotel_')) {
+        hydrateAllPublicSections();
+    }
+});
+
+window.addEventListener('pageshow', (e) => {
+    if (e.persisted) {
+        hydrateAllPublicSections();
     }
 });

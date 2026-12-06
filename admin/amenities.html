@@ -37,24 +37,25 @@
     </main>
 
     <!-- Amenity Modal -->
-    <div id="amenityModal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.85);z-index:9999;align-items:center;justify-content:center;padding:1rem;">
-        <div style="background:var(--adm-surface);border:1px solid var(--adm-border-gold);border-radius:12px;width:100%;max-width:550px;padding:2rem;box-shadow:0 25px 60px rgba(0,0,0,0.8);">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;border-bottom:1px solid var(--adm-border);padding-bottom:1rem;">
+    <div id="amenityModal" class="adm-modal-backdrop">
+        <div class="adm-modal-card" style="max-width:560px;">
+            <div class="adm-modal-header">
                 <h3 class="font-heading" id="amenityModalTitle" style="color:var(--adm-gold);font-size:1.2rem;">Add Amenity</h3>
-                <button type="button" onclick="closeAmenityModal()" style="background:none;border:none;color:#fff;font-size:1.5rem;cursor:pointer;">&times;</button>
+                <button type="button" class="adm-modal-close" onclick="closeAmenityModal()" aria-label="Close modal">&times;</button>
             </div>
 
             <form id="amenityForm">
                 <input type="hidden" id="amenity_id">
 
-                <div class="form-group" style="margin-bottom:1rem;">
+                <div class="form-group adm-form-row">
                     <label class="form-label">Amenity Title *</label>
                     <input type="text" id="amenity_title" class="form-control" required placeholder="e.g. Open Rooftop Sky Lounge">
                 </div>
 
-                <div class="form-group" style="margin-bottom:1rem;">
-                    <label class="form-label">Image URL</label>
-                    <input type="text" id="amenity_image" class="form-control" placeholder="assets/images/rooftop.jpg">
+                <div class="form-group adm-form-row">
+                    <label class="form-label">Amenity Photo (Device Gallery / Hotel Library)</label>
+                    <input type="hidden" id="amenity_image" value="assets/images/rooftop.jpg">
+                    <div id="amenityPhotoPicker"></div>
                 </div>
 
                 <div class="form-group" style="margin-bottom:1.5rem;">
@@ -62,7 +63,7 @@
                     <textarea id="amenity_desc" class="form-control" rows="3" placeholder="Mesmerizing skyline vistas..."></textarea>
                 </div>
 
-                <div style="display:flex;justify-content:flex-end;gap:1rem;">
+                <div style="display:flex;justify-content:flex-end;gap:0.75rem;">
                     <button type="button" class="btn btn-adm-secondary btn-adm-sm" onclick="closeAmenityModal()">Cancel</button>
                     <button type="submit" class="btn btn-adm-gold btn-adm-sm">Save Amenity</button>
                 </div>
@@ -75,6 +76,11 @@
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             initAdminPage('amenities', 'Hotel Amenities Management');
+            initPhotoPicker({
+                inputId: 'amenity_image',
+                containerId: 'amenityPhotoPicker',
+                defaultImage: 'assets/images/rooftop.jpg'
+            });
             renderAmenities();
 
             document.getElementById('amenityForm').addEventListener('submit', (e) => {
@@ -96,7 +102,7 @@
                 card.innerHTML = `
                     <div>
                         <div style="position:relative;height:160px;margin:-1.5rem -1.5rem 1rem;overflow:hidden;border-radius:12px 12px 0 0;">
-                            <img src="../${a.image_url || 'assets/images/facade.jpg'}" alt="" style="width:100%;height:100%;object-fit:cover;">
+                            <img src="${resolveAdminImageUrl(a.image_url, 'assets/images/facade.jpg')}" alt="" style="width:100%;height:100%;object-fit:cover;">
                         </div>
                         <h3 class="font-heading" style="color:#fff;font-size:1.1rem;margin-bottom:0.35rem;">${a.title}</h3>
                         <p style="font-size:0.85rem;color:#cbd5e1;line-height:1.5;margin-bottom:1rem;">${a.desc || ''}</p>
@@ -114,7 +120,7 @@
             document.getElementById('amenityModalTitle').textContent = amenity ? 'Edit Amenity' : 'Add Amenity';
             document.getElementById('amenity_id').value = amenity ? amenity.id : '';
             document.getElementById('amenity_title').value = amenity ? amenity.title : '';
-            document.getElementById('amenity_image').value = amenity ? (amenity.image_url || '') : 'assets/images/rooftop.jpg';
+            setPhotoPickerValue('amenity_image', amenity ? (amenity.image_url || 'assets/images/rooftop.jpg') : 'assets/images/rooftop.jpg');
             document.getElementById('amenity_desc').value = amenity ? (amenity.desc || '') : '';
             document.getElementById('amenityModal').style.display = 'flex';
         }

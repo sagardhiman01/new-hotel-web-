@@ -24,9 +24,14 @@
                         Add, edit, change pricing, and customize room suites displayed on the guest website.
                     </p>
                 </div>
-                <button type="button" class="btn btn-adm-gold btn-adm-sm" onclick="openRoomModal()">
-                    + Add New Room / Suite
-                </button>
+                <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-adm-secondary btn-adm-sm" onclick="saveAllRoomPrices()">
+                        Save All Room Prices
+                    </button>
+                    <button type="button" class="btn btn-adm-gold btn-adm-sm" onclick="openRoomModal()">
+                        + Add New Room / Suite
+                    </button>
+                </div>
             </div>
 
             <!-- Rooms Table -->
@@ -54,17 +59,17 @@
     </main>
 
     <!-- Room Edit/Add Modal -->
-    <div id="roomModal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.85);z-index:9999;align-items:center;justify-content:center;padding:1rem;overflow-y:auto;">
-        <div style="background:var(--adm-surface);border:1px solid var(--adm-border-gold);border-radius:12px;width:100%;max-width:700px;padding:2rem;box-shadow:0 25px 60px rgba(0,0,0,0.8);max-height:90vh;overflow-y:auto;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;border-bottom:1px solid var(--adm-border);padding-bottom:1rem;">
+    <div id="roomModal" class="adm-modal-backdrop">
+        <div class="adm-modal-card">
+            <div class="adm-modal-header">
                 <h3 class="font-heading" id="modalTitle" style="color:var(--adm-gold);font-size:1.25rem;">Add Room / Suite</h3>
-                <button type="button" onclick="closeRoomModal()" style="background:none;border:none;color:#fff;font-size:1.5rem;cursor:pointer;">&times;</button>
+                <button type="button" class="adm-modal-close" onclick="closeRoomModal()" aria-label="Close modal">&times;</button>
             </div>
 
             <form id="roomForm">
                 <input type="hidden" id="room_id">
 
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;">
+                <div class="adm-form-grid-2">
                     <div class="form-group">
                         <label class="form-label">Room Title *</label>
                         <input type="text" id="room_title" class="form-control" placeholder="e.g. Deluxe Executive Room" required>
@@ -80,33 +85,33 @@
                     </div>
                 </div>
 
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;">
+                <div class="adm-form-grid-2">
                     <div class="form-group">
                         <label class="form-label">Regular Price (₹) *</label>
-                        <input type="number" id="room_price" class="form-control" placeholder="3499" required>
+                        <input type="number" id="room_price" class="form-control" min="0" placeholder="3499" required>
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Discount Price (₹)</label>
-                        <input type="number" id="room_discount" class="form-control" placeholder="2799">
+                        <label class="form-label">Offer / Discount Price (₹) <span style="font-weight:400;color:var(--adm-text-dim);text-transform:none;">(Optional)</span></label>
+                        <input type="number" id="room_discount" class="form-control" min="0" placeholder="Leave blank for Regular Price">
                     </div>
                 </div>
 
-                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;margin-bottom:1rem;">
+                <div class="adm-form-grid-3">
                     <div class="form-group">
                         <label class="form-label">Bed Configuration</label>
                         <input type="text" id="room_bed" class="form-control" placeholder="King Bed or Twin Beds">
                     </div>
                     <div class="form-group">
                         <label class="form-label">Adults Capacity</label>
-                        <input type="number" id="room_adults" class="form-control" value="2">
+                        <input type="number" id="room_adults" class="form-control" min="1" value="2">
                     </div>
                     <div class="form-group">
                         <label class="form-label">Size (Sq.Ft)</label>
-                        <input type="number" id="room_sqft" class="form-control" placeholder="380">
+                        <input type="number" id="room_sqft" class="form-control" min="50" placeholder="380">
                     </div>
                 </div>
 
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;">
+                <div class="adm-form-grid-2">
                     <div class="form-group">
                         <label class="form-label">View Type</label>
                         <input type="text" id="room_view" class="form-control" placeholder="City & Skyline View">
@@ -117,12 +122,13 @@
                     </div>
                 </div>
 
-                <div class="form-group" style="margin-bottom:1rem;">
-                    <label class="form-label">Image URL</label>
-                    <input type="text" id="room_image" class="form-control" placeholder="assets/images/room-deluxe.jpg">
+                <div class="form-group adm-form-row">
+                    <label class="form-label">Room Photo (Device Gallery / Hotel Library)</label>
+                    <input type="hidden" id="room_image" value="assets/images/room-deluxe.jpg">
+                    <div id="roomPhotoPicker"></div>
                 </div>
 
-                <div class="form-group" style="margin-bottom:1rem;">
+                <div class="form-group adm-form-row">
                     <label class="form-label">Amenities (Comma separated)</label>
                     <input type="text" id="room_amenities" class="form-control" placeholder="High Speed Wi-Fi, Smart TV, Rain Shower, Mini Bar">
                 </div>
@@ -132,7 +138,7 @@
                     <textarea id="room_short_desc" class="form-control" rows="3" placeholder="Brief enticing overview..."></textarea>
                 </div>
 
-                <div style="display:flex;justify-content:flex-end;gap:1rem;">
+                <div style="display:flex;justify-content:flex-end;gap:0.75rem;">
                     <button type="button" class="btn btn-adm-secondary btn-adm-sm" onclick="closeRoomModal()">Cancel</button>
                     <button type="submit" class="btn btn-adm-gold btn-adm-sm">Save Room Suite</button>
                 </div>
@@ -145,6 +151,11 @@
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             initAdminPage('rooms', 'Rooms & Suites Management');
+            initPhotoPicker({
+                inputId: 'room_image',
+                containerId: 'roomPhotoPicker',
+                defaultImage: 'assets/images/room-deluxe.jpg'
+            });
             renderRoomsTable();
 
             document.getElementById('roomForm').addEventListener('submit', (e) => {
@@ -153,6 +164,14 @@
             });
         });
 
+        function getEffectivePrice(r) {
+            const reg = Number(r.price_per_night) || 0;
+            const disc = (r.discount_price !== null && r.discount_price !== '' && r.discount_price !== undefined)
+                ? Number(r.discount_price)
+                : null;
+            return (disc !== null && disc > 0) ? disc : reg;
+        }
+
         function renderRoomsTable() {
             const rooms = HotelStore.getRooms();
             const tbody = document.getElementById('roomsTableBody');
@@ -160,13 +179,12 @@
 
             rooms.forEach(r => {
                 const tr = document.createElement('tr');
-                const priceDisplay = r.discount_price 
-                    ? `<span style="text-decoration:line-through;color:var(--adm-text-dim);margin-right:0.5rem;">${formatINR(r.price_per_night)}</span><strong style="color:var(--adm-gold);">${formatINR(r.discount_price)}</strong>` 
-                    : `<strong style="color:var(--adm-gold);">${formatINR(r.price_per_night)}</strong>`;
+                const effectivePrice = getEffectivePrice(r);
+                const discountVal = (r.discount_price !== null && r.discount_price !== undefined && Number(r.discount_price) > 0) ? r.discount_price : '';
 
                 tr.innerHTML = `
                     <td style="width:90px;">
-                        <img src="../${r.image_url || 'assets/images/room-deluxe.jpg'}" alt="" style="width:80px;height:55px;object-fit:cover;border-radius:6px;border:1px solid var(--adm-border);">
+                        <img src="${resolveAdminImageUrl(r.image_url, 'assets/images/room-deluxe.jpg')}" alt="" style="width:80px;height:55px;object-fit:cover;border-radius:6px;border:1px solid var(--adm-border);">
                     </td>
                     <td>
                         <div style="font-weight:700;color:#fff;font-size:0.95rem;">${r.title}</div>
@@ -176,7 +194,22 @@
                         <div>${r.bed_type || 'King Bed'}</div>
                         <div style="font-size:0.75rem;color:var(--adm-text-dim);">${r.capacity_adults || 2} Adults • ${r.size_sqft || 380} sq.ft</div>
                     </td>
-                    <td>${priceDisplay} / night</td>
+                    <td style="min-width:290px;">
+                        <div style="margin-bottom:0.4rem;font-size:0.78rem;color:var(--adm-gold);font-weight:600;">
+                            Live UI Price: ${formatINR(effectivePrice)} / night
+                        </div>
+                        <div style="display:flex;gap:0.45rem;align-items:flex-end;flex-wrap:wrap;">
+                            <div>
+                                <label style="display:block;font-size:0.68rem;color:var(--adm-text-dim);margin-bottom:2px;">Regular (₹)</label>
+                                <input type="number" min="0" id="inline_price_${r.id}" value="${r.price_per_night}" class="form-control" style="width:95px;padding:0.35rem 0.5rem;font-size:0.82rem;" onkeydown="if(event.key==='Enter'){event.preventDefault();updateRoomPrice(${r.id});}">
+                            </div>
+                            <div>
+                                <label style="display:block;font-size:0.68rem;color:var(--adm-text-dim);margin-bottom:2px;">Offer (₹)</label>
+                                <input type="number" min="0" id="inline_discount_${r.id}" value="${discountVal}" placeholder="None" class="form-control" style="width:95px;padding:0.35rem 0.5rem;font-size:0.82rem;" onkeydown="if(event.key==='Enter'){event.preventDefault();updateRoomPrice(${r.id});}">
+                            </div>
+                            <button type="button" class="btn btn-adm-gold btn-adm-sm" onclick="updateRoomPrice(${r.id})">Update</button>
+                        </div>
+                    </td>
                     <td>
                         ${r.badge ? `<span class="status-badge badge-confirmed">${r.badge}</span>` : '—'}
                     </td>
@@ -189,6 +222,54 @@
                 `;
                 tbody.appendChild(tr);
             });
+        }
+
+        function readInlineRoomPrices(id) {
+            const regInput = document.getElementById(`inline_price_${id}`);
+            const discInput = document.getElementById(`inline_discount_${id}`);
+            const regVal = Number(regInput ? regInput.value : 0);
+            const discRaw = discInput ? discInput.value.trim() : '';
+            const discVal = discRaw !== '' ? Number(discRaw) : null;
+            return { regVal, discVal };
+        }
+
+        function updateRoomPrice(id) {
+            const room = HotelStore.getRooms().find(r => Number(r.id) === Number(id));
+            if (!room) return;
+            const { regVal, discVal } = readInlineRoomPrices(id);
+            if (!regVal || regVal < 0) {
+                showAdminToast('Please enter a valid Regular Price', 'danger');
+                return;
+            }
+            if (discVal !== null && discVal < 0) {
+                showAdminToast('Offer price cannot be negative', 'danger');
+                return;
+            }
+            HotelStore.saveRoom({
+                ...room,
+                price_per_night: regVal,
+                discount_price: (discVal !== null && discVal > 0) ? discVal : null
+            });
+            showAdminToast(`Updated "${room.title}" price! Website UI synced.`);
+            renderRoomsTable();
+        }
+
+        function saveAllRoomPrices() {
+            const rooms = HotelStore.getRooms();
+            for (const room of rooms) {
+                const { regVal, discVal } = readInlineRoomPrices(room.id);
+                if (!regVal || regVal < 0 || (discVal !== null && discVal < 0)) {
+                    showAdminToast(`Invalid price entered for "${room.title}"`, 'danger');
+                    return;
+                }
+                HotelStore.saveRoom({
+                    ...room,
+                    price_per_night: regVal,
+                    discount_price: (discVal !== null && discVal > 0) ? discVal : null
+                });
+            }
+            showAdminToast('All room prices updated on the live website!');
+            renderRoomsTable();
         }
 
         function openRoomModal(room = null) {
@@ -204,7 +285,7 @@
             document.getElementById('room_sqft').value = room ? (room.size_sqft || '') : 400;
             document.getElementById('room_view').value = room ? (room.view_type || '') : 'City View';
             document.getElementById('room_badge').value = room ? (room.badge || '') : '';
-            document.getElementById('room_image').value = room ? (room.image_url || '') : 'assets/images/room-deluxe.jpg';
+            setPhotoPickerValue('room_image', room ? (room.image_url || 'assets/images/room-deluxe.jpg') : 'assets/images/room-deluxe.jpg');
             document.getElementById('room_amenities').value = room ? (Array.isArray(room.amenities) ? room.amenities.join(', ') : '') : 'High Speed Wi-Fi, Smart 55" 4K TV, Rain Shower, 24/7 Room Service';
             document.getElementById('room_short_desc').value = room ? (room.short_desc || '') : '';
 
@@ -216,7 +297,7 @@
         }
 
         function editRoom(id) {
-            const room = HotelStore.getRooms().find(r => r.id === Number(id));
+            const room = HotelStore.getRooms().find(r => Number(r.id) === Number(id));
             if (room) openRoomModal(room);
         }
 

@@ -38,27 +38,27 @@
     </main>
 
     <!-- Event Modal -->
-    <div id="eventModal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.85);z-index:9999;align-items:center;justify-content:center;padding:1rem;">
-        <div style="background:var(--adm-surface);border:1px solid var(--adm-border-gold);border-radius:12px;width:100%;max-width:650px;padding:2rem;box-shadow:0 25px 60px rgba(0,0,0,0.8);max-height:90vh;overflow-y:auto;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;border-bottom:1px solid var(--adm-border);padding-bottom:1rem;">
+    <div id="eventModal" class="adm-modal-backdrop">
+        <div class="adm-modal-card" style="max-width:680px;">
+            <div class="adm-modal-header">
                 <h3 class="font-heading" id="eventModalTitle" style="color:var(--adm-gold);font-size:1.2rem;">Add Event Venue</h3>
-                <button type="button" onclick="closeEventModal()" style="background:none;border:none;color:#fff;font-size:1.5rem;cursor:pointer;">&times;</button>
+                <button type="button" class="adm-modal-close" onclick="closeEventModal()" aria-label="Close modal">&times;</button>
             </div>
 
             <form id="eventForm">
                 <input type="hidden" id="event_id">
 
-                <div class="form-group" style="margin-bottom:1rem;">
+                <div class="form-group adm-form-row">
                     <label class="form-label">Venue Name *</label>
                     <input type="text" id="event_name" class="form-control" required placeholder="e.g. The Grand Varn Banquet Hall">
                 </div>
 
-                <div class="form-group" style="margin-bottom:1rem;">
+                <div class="form-group adm-form-row">
                     <label class="form-label">Subtitle / Description Line</label>
                     <input type="text" id="event_subtitle" class="form-control" placeholder="Roorkee’s Most Prestigious Celebration Destination">
                 </div>
 
-                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;margin-bottom:1rem;">
+                <div class="adm-form-grid-3">
                     <div class="form-group">
                         <label class="form-label">Theater Capacity</label>
                         <input type="number" id="event_theater" class="form-control" placeholder="600">
@@ -73,12 +73,13 @@
                     </div>
                 </div>
 
-                <div class="form-group" style="margin-bottom:1rem;">
-                    <label class="form-label">Image URL</label>
-                    <input type="text" id="event_image" class="form-control" placeholder="assets/images/banquet.jpg">
+                <div class="form-group adm-form-row">
+                    <label class="form-label">Venue Photo (Device Gallery / Hotel Library)</label>
+                    <input type="hidden" id="event_image" value="assets/images/banquet.jpg">
+                    <div id="eventPhotoPicker"></div>
                 </div>
 
-                <div class="form-group" style="margin-bottom:1rem;">
+                <div class="form-group adm-form-row">
                     <label class="form-label">Key Highlights (Comma separated)</label>
                     <input type="text" id="event_features" class="form-control" placeholder="Crystal Chandeliers, Pillarless Hall, Dedicated Dining, Valet Parking">
                 </div>
@@ -88,7 +89,7 @@
                     <textarea id="event_desc" class="form-control" rows="3" placeholder="A breathtaking pillarless ballroom..."></textarea>
                 </div>
 
-                <div style="display:flex;justify-content:flex-end;gap:1rem;">
+                <div style="display:flex;justify-content:flex-end;gap:0.75rem;">
                     <button type="button" class="btn btn-adm-secondary btn-adm-sm" onclick="closeEventModal()">Cancel</button>
                     <button type="submit" class="btn btn-adm-gold btn-adm-sm">Save Venue</button>
                 </div>
@@ -101,6 +102,11 @@
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             initAdminPage('events', 'Banquets & Events Management');
+            initPhotoPicker({
+                inputId: 'event_image',
+                containerId: 'eventPhotoPicker',
+                defaultImage: 'assets/images/banquet.jpg'
+            });
             renderEvents();
 
             document.getElementById('eventForm').addEventListener('submit', (e) => {
@@ -124,7 +130,7 @@
                 card.innerHTML = `
                     <div>
                         <div style="position:relative;height:180px;margin:-1.5rem -1.5rem 1.25rem;overflow:hidden;border-radius:12px 12px 0 0;">
-                            <img src="../${e.image_url || 'assets/images/banquet.jpg'}" alt="" style="width:100%;height:100%;object-fit:cover;">
+                            <img src="${resolveAdminImageUrl(e.image_url, 'assets/images/banquet.jpg')}" alt="" style="width:100%;height:100%;object-fit:cover;">
                             <span class="status-badge badge-confirmed" style="position:absolute;bottom:0.75rem;left:0.75rem;">${e.size_sqft || 5000} SQ.FT</span>
                         </div>
                         <h3 class="font-heading" style="color:#fff;font-size:1.15rem;margin-bottom:0.25rem;">${e.name}</h3>
@@ -153,7 +159,7 @@
             document.getElementById('event_theater').value = event ? (event.capacity_theater || '') : 500;
             document.getElementById('event_banquet').value = event ? (event.capacity_banquet || '') : 350;
             document.getElementById('event_sqft').value = event ? (event.size_sqft || '') : 6000;
-            document.getElementById('event_image').value = event ? (event.image_url || '') : 'assets/images/banquet.jpg';
+            setPhotoPickerValue('event_image', event ? (event.image_url || 'assets/images/banquet.jpg') : 'assets/images/banquet.jpg');
             document.getElementById('event_features').value = event ? (Array.isArray(event.features) ? event.features.join(', ') : '') : 'Crystal Chandeliers, Pillarless Architecture, Dedicated Dining Hall, Valet Parking';
             document.getElementById('event_desc').value = event ? (event.description || '') : '';
             document.getElementById('eventModal').style.display = 'flex';

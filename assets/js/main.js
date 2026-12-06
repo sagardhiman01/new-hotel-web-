@@ -158,7 +158,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 5. Global Booking Modal Controls
     const bookingModal = document.getElementById('globalBookingModal');
-    const openBookingBtns = document.querySelectorAll('[data-open-booking]');
     const closeBookingBtn = document.querySelector('.modal-close-btn');
 
     const openModal = (roomId = null, roomTitle = '') => {
@@ -178,13 +177,13 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.style.overflow = '';
     };
 
-    openBookingBtns.forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            e.preventDefault();
-            const roomId = btn.getAttribute('data-room-id');
-            const roomTitle = btn.getAttribute('data-room-title');
-            openModal(roomId, roomTitle);
-        });
+    document.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-open-booking]');
+        if (!btn) return;
+        e.preventDefault();
+        const roomId = btn.getAttribute('data-room-id');
+        const roomTitle = btn.getAttribute('data-room-title');
+        openModal(roomId, roomTitle);
     });
 
     if (closeBookingBtn) {
@@ -269,9 +268,9 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // 9. Booking Submission Form via AJAX
+    // 9. Booking Submission Form via AJAX (fallback when client-side HotelStore is unavailable)
     const bookingForm = document.getElementById('globalBookingForm');
-    if (bookingForm) {
+    if (bookingForm && !window.HotelStore) {
         bookingForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             const submitBtn = bookingForm.querySelector('button[type="submit"]');
@@ -306,9 +305,9 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 10. Contact Form via AJAX
+    // 10. Contact Form via AJAX (fallback when client-side HotelStore is unavailable)
     const contactForm = document.getElementById('contactInquiryForm');
-    if (contactForm) {
+    if (contactForm && !window.HotelStore) {
         contactForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             const submitBtn = contactForm.querySelector('button[type="submit"]');
