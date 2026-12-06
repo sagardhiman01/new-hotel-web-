@@ -18,8 +18,8 @@ const STORAGE_KEY_AUTH = 'varn_admin_session';
 const DEFAULT_SETTINGS = {
     hotel_name: 'Hotel Varn Inn By Epsilon',
     hotel_brand: 'By Epsilon',
-    tagline: 'Opening Soon • Booking Open Now',
-    banner_status: 'OPENING SOON - BOOKING OPEN NOW',
+    tagline: 'Luxury Hospitality • Booking Open Now',
+    banner_status: 'BOOKING OPEN NOW',
     sub_tagline: 'Comfort Beyond Expectations • Perfect Place For Every Occasion',
     phone_1: '+91 7534999777',
     phone_2: '+91 8937999777',
@@ -245,7 +245,24 @@ const HotelStore = {
             localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(DEFAULT_SETTINGS));
             return DEFAULT_SETTINGS;
         }
-        return JSON.parse(data);
+        try {
+            const parsed = JSON.parse(data);
+            let migrated = false;
+            if (typeof parsed.banner_status === 'string' && /opening\s*soon/i.test(parsed.banner_status)) {
+                parsed.banner_status = DEFAULT_SETTINGS.banner_status;
+                migrated = true;
+            }
+            if (typeof parsed.tagline === 'string' && /opening\s*soon/i.test(parsed.tagline)) {
+                parsed.tagline = DEFAULT_SETTINGS.tagline;
+                migrated = true;
+            }
+            if (migrated) {
+                localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(parsed));
+            }
+            return parsed;
+        } catch (e) {
+            return DEFAULT_SETTINGS;
+        }
     },
     saveSettings(newSettings) {
         const current = this.getSettings();

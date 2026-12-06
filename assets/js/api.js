@@ -52,10 +52,10 @@ function hydrateSiteSettings() {
 
     // Banner Status / Tagline
     document.querySelectorAll('[data-bind="banner_status"]').forEach(el => {
-        el.textContent = s.banner_status || 'OPENING SOON - BOOKING OPEN NOW';
+        el.textContent = s.banner_status || 'BOOKING OPEN NOW';
     });
     document.querySelectorAll('[data-bind="tagline"]').forEach(el => {
-        el.textContent = s.tagline || 'Opening Soon • Booking Open Now';
+        el.textContent = s.tagline || 'Luxury Hospitality • Booking Open Now';
     });
 
     // WhatsApp links
