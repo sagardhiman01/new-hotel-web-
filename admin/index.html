@@ -71,7 +71,7 @@
 
             <!-- Recent Bookings Table -->
             <div class="admin-card" style="margin-bottom:2rem;">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;flex-wrap:wrap;gap:0.75rem;">
                     <div>
                         <h3 class="font-heading" style="font-size:1.15rem;color:#fff;">Recent Guest Reservations</h3>
                         <p style="font-size:0.8rem;color:var(--adm-text-muted);">Real-time booking requests from the website</p>
@@ -80,7 +80,7 @@
                 </div>
 
                 <div class="table-responsive">
-                    <table class="admin-table">
+                    <table class="admin-table adm-mobile-table">
                         <thead>
                             <tr>
                                 <th>Booking Code</th>
@@ -101,7 +101,7 @@
 
             <!-- Recent Messages -->
             <div class="admin-card">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;flex-wrap:wrap;gap:0.75rem;">
                     <div>
                         <h3 class="font-heading" style="font-size:1.15rem;color:#fff;">Recent Guest Inquiries</h3>
                         <p style="font-size:0.8rem;color:var(--adm-text-muted);">Inquiries submitted via the Contact & Event forms</p>
@@ -153,34 +153,36 @@
                     const statusBadgeClass = b.status === 'confirmed' ? 'badge-confirmed' : b.status === 'cancelled' ? 'badge-cancelled' : 'badge-pending';
                     const tr = document.createElement('tr');
                     tr.innerHTML = `
-                        <td>
+                        <td data-label="Booking Code">
                             <strong style="color:var(--adm-gold);font-family:monospace;font-size:0.9rem;">${b.booking_code || 'VARN-PENDING'}</strong>
                             <div style="font-size:0.75rem;color:var(--adm-text-dim);">${formatDate(b.created_at)}</div>
                         </td>
-                        <td>
+                        <td data-label="Guest Details">
                             <div style="font-weight:600;color:#fff;">${b.guest_name || 'Guest'}</div>
                             <div style="font-size:0.75rem;color:var(--adm-text-muted);">${b.guest_phone || ''}</div>
                         </td>
-                        <td>
+                        <td data-label="Suite / Room">
                             <div style="font-weight:500;">${b.room_title || 'Deluxe Room'}</div>
                             <div style="font-size:0.75rem;color:var(--adm-gold);">${formatINR(b.total_price)}</div>
                         </td>
-                        <td>
+                        <td data-label="Dates">
                             <div style="font-size:0.8rem;">${formatDate(b.check_in)} &rarr; ${formatDate(b.check_out)}</div>
                             <div style="font-size:0.75rem;color:var(--adm-text-dim);">${b.guests_count || 1} Guests</div>
                         </td>
-                        <td>
+                        <td data-label="Status">
                             <span class="status-badge ${statusBadgeClass}">${b.status.toUpperCase()}</span>
                         </td>
-                        <td>
+                        <td data-label="Update Status">
                             <select class="form-control" style="font-size:0.75rem;padding:0.3rem 0.5rem;width:120px;" onchange="changeStatus(${b.id}, this.value)">
                                 <option value="pending" ${b.status === 'pending' ? 'selected' : ''}>Pending</option>
                                 <option value="confirmed" ${b.status === 'confirmed' ? 'selected' : ''}>Confirmed</option>
                                 <option value="cancelled" ${b.status === 'cancelled' ? 'selected' : ''}>Cancelled</option>
                             </select>
                         </td>
-                        <td>
-                            <button class="btn btn-adm-danger btn-adm-sm" onclick="removeBooking(${b.id})">Delete</button>
+                        <td data-label="Action">
+                            <div class="adm-mobile-actions" style="display:flex;gap:0.5rem;">
+                                <button class="btn btn-adm-danger btn-adm-sm" onclick="removeBooking(${b.id})">Delete</button>
+                            </div>
                         </td>
                     `;
                     tbody.appendChild(tr);
@@ -200,7 +202,7 @@
                     card.style.cssText = 'background:var(--adm-surface-light);border:1px solid var(--adm-border);border-radius:8px;padding:1.25rem;display:flex;justify-content:space-between;align-items:flex-start;gap:1.5rem;flex-wrap:wrap;';
                     const cleanPhone = (m.phone || '').replace(/[^0-9]/g, '');
                     card.innerHTML = `
-                        <div style="flex:1;min-width:260px;">
+                        <div style="flex:1;min-width:min(100%, 240px);">
                             <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:0.35rem;">
                                 <strong style="color:#fff;font-size:0.95rem;">${m.name}</strong>
                                 <span class="status-badge ${m.status === 'unread' ? 'badge-pending' : 'badge-confirmed'}">${m.status.toUpperCase()}</span>

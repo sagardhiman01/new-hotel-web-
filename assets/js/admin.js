@@ -71,6 +71,7 @@ function initAdminPage(activePageName, pageTitle = 'Executive Portal') {
                     <div class="admin-brand-title">HOTEL VARN INN</div>
                     <div class="admin-brand-subtitle">Executive CMS Portal</div>
                 </div>
+                <button type="button" class="admin-sidebar-close" id="sidebarCloseBtn" aria-label="Close navigation">&times;</button>
             </div>
 
             <nav class="admin-nav">
@@ -138,21 +139,47 @@ function initAdminPage(activePageName, pageTitle = 'Executive Portal') {
     const topbar = document.getElementById('adminTopbar');
     if (topbar) {
         topbar.innerHTML = `
-            <div style="display:flex;align-items:center;gap:1rem;">
-                <button type="button" class="btn btn-adm-secondary btn-adm-sm" id="sidebarToggle" style="display:none;">Menu</button>
-                <h1 class="font-heading" style="font-size:1.4rem;color:#fff;">${pageTitle}</h1>
+            <div style="display:flex;align-items:center;gap:0.75rem;min-width:0;">
+                <button type="button" class="btn btn-adm-secondary btn-adm-sm" id="sidebarToggle" style="display:none;flex-shrink:0;" aria-label="Open menu">&#9776; Menu</button>
+                <h1 class="font-heading admin-topbar-title">${pageTitle}</h1>
             </div>
-            <div style="display:flex;align-items:center;gap:1.25rem;">
-                <div style="color:var(--adm-text-muted);font-size:0.85rem;display:flex;align-items:center;gap:0.5rem;">
+            <div class="admin-topbar-actions" style="display:flex;align-items:center;gap:1rem;flex-shrink:0;">
+                <div class="admin-topbar-location">
                     <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#10b981;"></span>
                     <span>Hotel Varn Inn By Epsilon • Roorkee</span>
                 </div>
-                <a href="../index.html" target="_blank" class="btn btn-adm-gold btn-adm-sm" style="text-decoration:none;">Live Website ↗</a>
+                <a href="../index.html" target="_blank" class="btn btn-adm-gold btn-adm-sm" style="text-decoration:none;">Live Site ↗</a>
             </div>
         `;
 
+        let backdrop = document.getElementById('adminSidebarBackdrop');
+        if (!backdrop) {
+            backdrop = document.createElement('div');
+            backdrop.id = 'adminSidebarBackdrop';
+            backdrop.className = 'admin-sidebar-backdrop';
+            document.body.appendChild(backdrop);
+        }
+
+        const setSidebarOpen = (isOpen) => {
+            sidebar?.classList.toggle('open', isOpen);
+            backdrop.classList.toggle('open', isOpen);
+            document.body.style.overflow = isOpen ? 'hidden' : '';
+        };
+
         document.getElementById('sidebarToggle')?.addEventListener('click', () => {
-            sidebar?.classList.toggle('open');
+            setSidebarOpen(!sidebar?.classList.contains('open'));
+        });
+        document.getElementById('sidebarCloseBtn')?.addEventListener('click', () => setSidebarOpen(false));
+        backdrop.addEventListener('click', () => setSidebarOpen(false));
+        sidebar?.querySelectorAll('.admin-nav-item').forEach(link => {
+            link.addEventListener('click', () => {
+                if (window.innerWidth <= 992) setSidebarOpen(false);
+            });
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && sidebar?.classList.contains('open')) {
+                setSidebarOpen(false);
+            }
         });
     }
 }

@@ -59,7 +59,7 @@
                 const cleanPhone = (m.phone || '').replace(/[^0-9]/g, '');
 
                 card.innerHTML = `
-                    <div style="flex:1;min-width:280px;">
+                    <div style="flex:1;min-width:min(100%, 240px);">
                         <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:0.5rem;flex-wrap:wrap;">
                             <strong style="color:#fff;font-size:1.05rem;">${m.name}</strong>
                             <span class="status-badge ${m.status === 'unread' ? 'badge-pending' : 'badge-confirmed'}">${m.status.toUpperCase()}</span>
@@ -75,7 +75,7 @@
                         </p>
                     </div>
 
-                    <div style="display:flex;flex-direction:column;gap:0.5rem;min-width:140px;">
+                    <div class="adm-msg-actions" style="display:flex;flex-direction:column;gap:0.5rem;min-width:140px;">
                         ${cleanPhone ? `<a href="https://wa.me/${cleanPhone}?text=Hello%20${encodeURIComponent(m.name)},%20we%20received%20your%20inquiry%20at%20Hotel%20Varn%20Inn." target="_blank" class="btn btn-adm-gold btn-adm-sm" style="text-align:center;text-decoration:none;">WhatsApp Reply</a>` : ''}
                         <button class="btn btn-adm-secondary btn-adm-sm" onclick="toggleStatus(${m.id}, '${m.status === 'unread' ? 'read' : 'unread'}')">
                             Mark as ${m.status === 'unread' ? 'Read' : 'Unread'}
