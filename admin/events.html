@@ -21,7 +21,7 @@
                 <div>
                     <h2 class="font-heading" style="font-size:1.4rem;color:#fff;">Banquets, Ballrooms & Conference Centers</h2>
                     <p style="font-size:0.85rem;color:var(--adm-text-muted);">
-                        Manage banquet capacities (600+ guests, 6,500 sq.ft), conference halls, and event packages.
+                        Manage banquet capacities (200 max gathering, 4,000 sq.ft), conference halls, and event packages.
                     </p>
                 </div>
                 <button type="button" class="btn btn-adm-gold btn-adm-sm" onclick="openEventModal()">
@@ -61,15 +61,15 @@
                 <div class="adm-form-grid-3">
                     <div class="form-group">
                         <label class="form-label">Theater Capacity</label>
-                        <input type="number" id="event_theater" class="form-control" placeholder="600">
+                        <input type="number" id="event_theater" class="form-control" placeholder="200">
                     </div>
                     <div class="form-group">
                         <label class="form-label">Banquet Capacity</label>
-                        <input type="number" id="event_banquet" class="form-control" placeholder="400">
+                        <input type="number" id="event_banquet" class="form-control" placeholder="150">
                     </div>
                     <div class="form-group">
                         <label class="form-label">Floor Area (Sq.Ft)</label>
-                        <input type="number" id="event_sqft" class="form-control" placeholder="6500">
+                        <input type="number" id="event_sqft" class="form-control" placeholder="4000">
                     </div>
                 </div>
 
@@ -143,7 +143,7 @@
                         <div style="margin-bottom:1rem;">${featuresHtml}</div>
                     </div>
                     <div style="display:flex;justify-content:flex-end;gap:0.5rem;border-top:1px solid var(--adm-border);padding-top:1rem;">
-                        <button class="btn btn-adm-secondary btn-adm-sm" onclick='editEvent(${JSON.stringify(e)})'>Edit Venue</button>
+                        <button class="btn btn-adm-secondary btn-adm-sm" onclick="editEvent(${e.id})">Edit Venue</button>
                         <button class="btn btn-adm-danger btn-adm-sm" onclick="deleteEvent(${e.id})">Delete</button>
                     </div>
                 `;
@@ -156,9 +156,9 @@
             document.getElementById('event_id').value = event ? event.id : '';
             document.getElementById('event_name').value = event ? event.name : '';
             document.getElementById('event_subtitle').value = event ? (event.subtitle || '') : '';
-            document.getElementById('event_theater').value = event ? (event.capacity_theater || '') : 500;
-            document.getElementById('event_banquet').value = event ? (event.capacity_banquet || '') : 350;
-            document.getElementById('event_sqft').value = event ? (event.size_sqft || '') : 6000;
+            document.getElementById('event_theater').value = event ? (event.capacity_theater || '') : 200;
+            document.getElementById('event_banquet').value = event ? (event.capacity_banquet || '') : 150;
+            document.getElementById('event_sqft').value = event ? (event.size_sqft || '') : 4000;
             setPhotoPickerValue('event_image', event ? (event.image_url || 'assets/images/banquet.jpg') : 'assets/images/banquet.jpg');
             document.getElementById('event_features').value = event ? (Array.isArray(event.features) ? event.features.join(', ') : '') : 'Crystal Chandeliers, Pillarless Architecture, Dedicated Dining Hall, Valet Parking';
             document.getElementById('event_desc').value = event ? (event.description || '') : '';
@@ -169,8 +169,9 @@
             document.getElementById('eventModal').style.display = 'none';
         }
 
-        function editEvent(event) {
-            openEventModal(event);
+        function editEvent(id) {
+            const event = HotelStore.getEvents().find(ev => Number(ev.id) === Number(id));
+            if (event) openEventModal(event);
         }
 
         function deleteEvent(id) {

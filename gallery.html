@@ -87,13 +87,13 @@
     <section style="padding:4.5rem 0;border-bottom:1px solid var(--border-subtle);">
         <div class="container">
             <!-- Filter Pills -->
-            <div style="display:flex;justify-content:center;gap:0.6rem;flex-wrap:wrap;margin-bottom:2.5rem;">
-                <button type="button" class="btn btn-gold btn-sm" onclick="filterGal('All')">All Showcase</button>
-                <button type="button" class="btn btn-outline-gold btn-sm" onclick="filterGal('Rooms')">Suites</button>
-                <button type="button" class="btn btn-outline-gold btn-sm" onclick="filterGal('Banquet')">Banquets</button>
-                <button type="button" class="btn btn-outline-gold btn-sm" onclick="filterGal('Rooftop')">Sky Lounge</button>
-                <button type="button" class="btn btn-outline-gold btn-sm" onclick="filterGal('Pool')">Pool Zone</button>
-                <button type="button" class="btn btn-outline-gold btn-sm" onclick="filterGal('Dining')">Gastronomy</button>
+            <div id="galleryFilters" style="display:flex;justify-content:center;gap:0.6rem;flex-wrap:wrap;margin-bottom:2.5rem;">
+                <button type="button" class="btn btn-gold btn-sm" onclick="filterGal('All', this)">All Showcase</button>
+                <button type="button" class="btn btn-outline-gold btn-sm" onclick="filterGal('Rooms', this)">Suites</button>
+                <button type="button" class="btn btn-outline-gold btn-sm" onclick="filterGal('Banquet', this)">Banquets</button>
+                <button type="button" class="btn btn-outline-gold btn-sm" onclick="filterGal('Rooftop', this)">Sky Lounge</button>
+                <button type="button" class="btn btn-outline-gold btn-sm" onclick="filterGal('Pool', this)">Pool Zone</button>
+                <button type="button" class="btn btn-outline-gold btn-sm" onclick="filterGal('Dining', this)">Gastronomy</button>
             </div>
 
             <!-- Gallery Grid -->
@@ -144,7 +144,7 @@
                         <img src="assets/images/banquet.jpg" alt="The Grand Varn Banquet Hall">
                         <div class="experience-overlay">
                             <span class="experience-tag">Banquets</span>
-                            <h3 class="experience-title" style="font-size:1.4rem;">The Grand Varn Banquet (6,500 Sq.Ft)</h3>
+                            <h3 class="experience-title" style="font-size:1.4rem;">The Grand Varn Banquet (4,000 Sq.Ft)</h3>
                         </div>
                     </div>
                 </div>
@@ -311,10 +311,27 @@
             document.getElementById('galleryLightbox').classList.remove('active');
         });
 
-        function filterGal(category) {
+        document.getElementById('galleryLightbox')?.addEventListener('click', (e) => {
+            if (e.target.id === 'galleryLightbox') {
+                e.currentTarget.classList.remove('active');
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                document.getElementById('galleryLightbox')?.classList.remove('active');
+            }
+        });
+
+        function filterGal(category, activeBtn) {
+            if (activeBtn) {
+                document.querySelectorAll('#galleryFilters button').forEach(btn => {
+                    btn.className = btn === activeBtn ? 'btn btn-gold btn-sm' : 'btn btn-outline-gold btn-sm';
+                });
+            }
             const items = document.querySelectorAll('.gallery-item');
             items.forEach(item => {
-                if (category === 'All' || item.getAttribute('data-category') === category) {
+                if (category === 'All' || (item.getAttribute('data-category') || '').toLowerCase() === category.toLowerCase()) {
                     item.style.display = 'block';
                 } else {
                     item.style.display = 'none';

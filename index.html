@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Hotel Varn Inn By Epsilon - 5-star luxury hotel in Roorkee featuring opulent suites, grand banquet hall (6,500 sq.ft, 600+ capacity), open rooftop sky lounge, and royal hospitality.">
+    <meta name="description" content="Hotel Varn Inn By Epsilon - 5-star luxury hotel in Roorkee featuring opulent suites, grand banquet hall (4,000 sq.ft, 200 guest capacity), 80+ rooftop sky lounge, swimming pool, and royal hospitality.">
     <title>Hotel Varn Inn By Epsilon | 5-Star Luxury Suites, Banquets & Sky Lounge Roorkee</title>
 
     <!-- Google Fonts Preconnect (Sunny Sanitations Standard: Cormorant Garamond, Inter, Space Mono) -->
@@ -178,7 +178,7 @@
                         Conceived as a tribute to timeless royal hospitality, <strong>Hotel Varn Inn By Epsilon</strong> brings together classical architectural grandeur, bespoke culinary wizardry, and peaceful modern comfort.
                     </p>
                     <p>
-                        Whether curating unforgettable wedding celebrations in our sprawling <strong>6,500 sq.ft banquet hall</strong>, savoring signature mocktails under starry skies at our <strong>Open Rooftop Sky Lounge</strong>, or resting in tailored Italian marble suites, every moment is an elevated sensory experience.
+                        Whether curating unforgettable wedding celebrations in our sprawling <strong>4,000 sq.ft banquet hall</strong>, savoring signature mocktails under starry skies at our <strong>80+ Seater Open Rooftop Sky Lounge</strong>, relaxing by our <strong>Swimming Pool</strong>, or resting in tailored Italian marble suites, every moment is an elevated sensory experience.
                     </p>
 
                     <div style="display:flex;gap:1.5rem;align-items:center;margin-top:2rem;">
@@ -191,16 +191,20 @@
             <!-- KEY STATS STRIP -->
             <div class="stats-strip">
                 <div>
-                    <div class="stat-num" data-counter="6,500">6,500</div>
+                    <div class="stat-num" data-counter="4,000">4,000</div>
                     <div class="stat-desc">SQ.FT Banquet Ballroom</div>
                 </div>
                 <div>
-                    <div class="stat-num" data-counter="600+">600+</div>
-                    <div class="stat-desc">Royal Gala Capacity</div>
+                    <div class="stat-num" data-counter="200">200</div>
+                    <div class="stat-desc">Maximum Gathering</div>
                 </div>
                 <div>
-                    <div class="stat-num" data-counter="360°">360°</div>
-                    <div class="stat-desc">Panoramic Sky Lounge</div>
+                    <div class="stat-num" data-counter="80+">80+</div>
+                    <div class="stat-desc">Rooftop Sky Lounge</div>
+                </div>
+                <div>
+                    <div class="stat-num">Pool</div>
+                    <div class="stat-desc">Swimming Pool</div>
                 </div>
                 <div>
                     <div class="stat-num" data-counter="24/7">24/7</div>
@@ -352,7 +356,7 @@
                         <span class="experience-tag">Weddings & Galas</span>
                         <h3 class="experience-title">The Grand Varn Banquet Hall</h3>
                         <p class="experience-desc">
-                            A 6,500 sq.ft pillarless ballroom with crystal chandeliers, royal bridal suite, and 600+ gala capacity.
+                            A 4,000 sq.ft pillarless ballroom with crystal chandeliers, royal bridal suite, and 200 maximum gathering capacity.
                         </p>
                         <a href="events.html" class="btn btn-gold btn-sm" style="align-self:flex-start;">Explore Banquets &rarr;</a>
                     </div>
@@ -467,9 +471,9 @@
                     <div class="luxury-icon-box">
                         <svg class="luxury-icon-svg" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="9" rx="2"/><path d="M5 11l2-6h10l2 6M6 17h.01M18 17h.01"/></svg>
                     </div>
-                    <h3 class="feature-box-title">200+ Car Valet Parking</h3>
+                    <h3 class="feature-box-title">Car Parking</h3>
                     <p class="feature-box-desc">
-                        Expansive dedicated parking grounds with professional 24/7 valet service and surveillance for hassle-free wedding and guest arrivals.
+                        Expansive dedicated car parking grounds with professional 24/7 valet service and surveillance for hassle-free wedding and guest arrivals.
                     </p>
                 </div>
 
@@ -554,7 +558,7 @@
                         <span style="color:var(--gold-dark);font-size:1.2rem;">+</span>
                     </button>
                     <div class="faq-answer">
-                        Our 6,500 sq.ft pillarless ballroom comfortably accommodates up to <strong>600+ guests</strong> in floating reception setup, 350+ in theater format, and 250+ in banquet round-table dining layout. Combined with the open poolside lawn, large weddings up to 800+ guests can be hosted.
+                        Our 4,000 sq.ft pillarless ballroom comfortably accommodates up to <strong>200 guests</strong> maximum gathering in floating reception, theater, and banquet round-table dining layouts for weddings and celebrations.
                     </div>
                 </div>
 
@@ -574,7 +578,7 @@
                         <span style="color:var(--gold-dark);font-size:1.2rem;">+</span>
                     </button>
                     <div class="faq-answer">
-                        Yes. Hotel Varn Inn features expansive private parking capable of accommodating <strong>200+ vehicles</strong> simultaneously, complete with complimentary valet parking service and 24/7 security surveillance.
+                        Yes. Hotel Varn Inn features expansive private car parking for hotel and banquet guests, complete with complimentary valet service and 24/7 security surveillance.
                     </div>
                 </div>
 
@@ -747,24 +751,29 @@
 
     <!-- Scripts -->
     <script>
-        const today = new Date().toISOString().split('T')[0];
-        const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0];
-        if (document.getElementById('quickCheckIn')) document.getElementById('quickCheckIn').value = today;
-        if (document.getElementById('quickCheckOut')) document.getElementById('quickCheckOut').value = tomorrow;
-        if (document.getElementById('modalCheckIn')) document.getElementById('modalCheckIn').value = today;
-        if (document.getElementById('modalCheckOut')) document.getElementById('modalCheckOut').value = tomorrow;
-
-        // Hook quick booking bar to modal
+        // Hook quick booking bar to modal with date validation
         document.getElementById('quickBookBtn')?.addEventListener('click', () => {
-            const inDate = document.getElementById('quickCheckIn').value;
-            const outDate = document.getElementById('quickCheckOut').value;
-            const roomVal = document.getElementById('quickRoomCategory').value;
+            const inDate = document.getElementById('quickCheckIn')?.value || '';
+            const outDate = document.getElementById('quickCheckOut')?.value || '';
+            const roomVal = document.getElementById('quickRoomCategory')?.value || '';
+
+            if (typeof validateStayDates === 'function') {
+                const res = validateStayDates(inDate, outDate);
+                if (!res.valid) {
+                    if (typeof showToast === 'function') showToast(res.error, 'error');
+                    return;
+                }
+            }
 
             if (document.getElementById('modalCheckIn')) document.getElementById('modalCheckIn').value = inDate;
             if (document.getElementById('modalCheckOut')) document.getElementById('modalCheckOut').value = outDate;
-            if (document.getElementById('modalRoomSelect')) document.getElementById('modalRoomSelect').value = roomVal;
+            if (document.getElementById('modalRoomSelect') && roomVal) document.getElementById('modalRoomSelect').value = roomVal;
 
             const modal = document.getElementById('globalBookingModal');
+            const bookingForm = document.getElementById('globalBookingForm');
+            if (bookingForm && typeof updateBookingPriceSummary === 'function') {
+                updateBookingPriceSummary(bookingForm);
+            }
             if (modal) {
                 modal.classList.add('active');
                 document.body.style.overflow = 'hidden';

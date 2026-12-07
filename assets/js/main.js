@@ -162,9 +162,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const openModal = (roomId = null, roomTitle = '') => {
         if (!bookingModal) return;
+        const form = bookingModal.querySelector('#globalBookingForm');
+        if (form && typeof clearFormValidationState === 'function') {
+            clearFormValidationState(form);
+        }
         if (roomId) {
             const roomSelect = bookingModal.querySelector('#modalRoomSelect');
-            if (roomSelect) roomSelect.value = roomId;
+            if (roomSelect) {
+                roomSelect.value = roomId;
+                roomSelect.dispatchEvent(new Event('change'));
+            }
         }
         bookingModal.classList.add('active');
         document.body.style.overflow = 'hidden';

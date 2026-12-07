@@ -765,7 +765,7 @@ a {
 /* Key Stats Strip */
 .stats-strip {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     gap: 1.25rem;
     padding: 2.25rem 0;
     border-top: 1px solid var(--border-subtle);
@@ -1454,6 +1454,79 @@ a {
     gap: 0.65rem;
 }
 
+.toast-container {
+    position: fixed;
+    bottom: 1.75rem;
+    right: 1.75rem;
+    z-index: 10050;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    max-width: 390px;
+    pointer-events: none;
+}
+
+.toast {
+    background: #ffffff;
+    border: 1px solid var(--gold-border);
+    border-left: 4px solid var(--gold);
+    color: var(--text-primary);
+    padding: 0.9rem 1.2rem;
+    border-radius: 10px;
+    box-shadow: 0 14px 38px rgba(0, 0, 0, 0.18);
+    font-size: 0.86rem;
+    font-weight: 500;
+    line-height: 1.45;
+    pointer-events: auto;
+}
+
+.toast-success {
+    border-left-color: #10b981;
+    background: #f0fdf4;
+    color: #065f46;
+}
+
+.toast-error {
+    border-left-color: #ef4444;
+    background: #fef2f2;
+    color: #991b1b;
+}
+
+.form-control.is-invalid {
+    border-color: #dc2626 !important;
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15) !important;
+    background: #fffafa !important;
+}
+
+.form-error-banner {
+    display: none;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-left: 4px solid #dc2626;
+    color: #991b1b;
+    padding: 0.7rem 0.95rem;
+    border-radius: 8px;
+    font-size: 0.83rem;
+    font-weight: 500;
+    margin-bottom: 1rem;
+    line-height: 1.4;
+}
+
+.booking-price-summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(212, 175, 55, 0.08);
+    border: 1px solid var(--gold-border);
+    border-radius: 8px;
+    padding: 0.7rem 1rem;
+    margin-bottom: 1rem;
+    font-size: 0.84rem;
+    color: var(--text-primary);
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
 /* ==========================================================================
    RESPONSIVE DESIGN SYSTEM (MOBILE, TABLET, LAPTOP)
    ========================================================================== */
@@ -1617,6 +1690,10 @@ a {
         gap: 1.5rem 1rem;
         margin: 2.5rem 0 0;
         padding: 1.75rem 0;
+    }
+
+    .stats-strip > div:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
     }
 
     .stat-num {

@@ -142,7 +142,7 @@
                                 <div style="display:flex;align-items:center;gap:1.5rem;">
                                     <span class="font-heading text-gold" style="font-size:1.1rem;font-weight:700;color:var(--adm-gold);">${formatINR(item.price)}</span>
                                     <div style="display:flex;gap:0.5rem;">
-                                        <button class="btn btn-adm-secondary btn-adm-sm" onclick='editDish(${JSON.stringify(cat.category)}, ${JSON.stringify(item)})'>Edit</button>
+                                        <button class="btn btn-adm-secondary btn-adm-sm" onclick="editDish(${item.id})">Edit</button>
                                         <button class="btn btn-adm-danger btn-adm-sm" onclick="deleteDish(${item.id})">Delete</button>
                                     </div>
                                 </div>
@@ -178,8 +178,15 @@
             document.getElementById('dishModal').style.display = 'none';
         }
 
-        function editDish(category, item) {
-            openDishModal(category, item);
+        function editDish(id) {
+            const dining = HotelStore.getDining();
+            for (const cat of dining) {
+                const item = (cat.items || []).find(i => Number(i.id) === Number(id));
+                if (item) {
+                    openDishModal(cat.category, item);
+                    return;
+                }
+            }
         }
 
         function deleteDish(id) {

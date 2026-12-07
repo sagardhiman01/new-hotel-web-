@@ -73,9 +73,21 @@ const server = http.createServer((req, res) => {
     });
 });
 
+let currentPort = Number(PORT);
+
+server.on('error', (err) => {
+    if (err.code === 'EADDRINUSE') {
+        console.log(`Port ${currentPort} is in use, trying ${currentPort + 1}...`);
+        startServer(currentPort + 1);
+    } else {
+        console.error('Server error:', err);
+    }
+});
+
 function startServer(port) {
-    server.listen(port, () => {
-        const url = `http://localhost:${port}`;
+    currentPort = Number(port);
+    server.listen(currentPort, () => {
+        const url = `http://localhost:${currentPort}`;
         console.log(`\n======================================================`);
         console.log(`  Hotel Varn Inn Web Server is live!`);
         console.log(`  Main Website: ${url}`);
@@ -91,15 +103,6 @@ function startServer(port) {
             }
         });
     });
-
-    server.on('error', (err) => {
-        if (err.code === 'EADDRINUSE') {
-            console.log(`Port ${port} is in use, trying ${port + 1}...`);
-            startServer(port + 1);
-        } else {
-            console.error('Server error:', err);
-        }
-    });
 }
 
-startServer(PORT);
+startServer(currentPort);

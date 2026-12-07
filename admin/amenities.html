@@ -108,7 +108,7 @@
                         <p style="font-size:0.85rem;color:#cbd5e1;line-height:1.5;margin-bottom:1rem;">${a.desc || ''}</p>
                     </div>
                     <div style="display:flex;justify-content:flex-end;gap:0.5rem;border-top:1px solid var(--adm-border);padding-top:1rem;">
-                        <button class="btn btn-adm-secondary btn-adm-sm" onclick='editAmenity(${JSON.stringify(a)})'>Edit</button>
+                        <button class="btn btn-adm-secondary btn-adm-sm" onclick="editAmenity(${a.id})">Edit</button>
                         <button class="btn btn-adm-danger btn-adm-sm" onclick="deleteAmenity(${a.id})">Delete</button>
                     </div>
                 `;
@@ -129,8 +129,9 @@
             document.getElementById('amenityModal').style.display = 'none';
         }
 
-        function editAmenity(a) {
-            openAmenityModal(a);
+        function editAmenity(id) {
+            const amenity = HotelStore.getAmenities().find(am => Number(am.id) === Number(id));
+            if (amenity) openAmenityModal(amenity);
         }
 
         function deleteAmenity(id) {

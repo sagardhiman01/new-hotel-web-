@@ -122,11 +122,11 @@ const DEFAULT_EVENTS = [
         id: 1,
         name: 'The Grand Varn Banquet Hall',
         subtitle: 'Roorkee’s Most Prestigious Celebration Destination',
-        capacity_theater: 600,
-        capacity_banquet: 400,
-        size_sqft: 6500,
-        description: 'A breath-taking pillarless ballroom adorned with crystal chandeliers, customizable mood lighting, grand stage, and royal bridal suite. Perfect for weddings, sangeet, and grand galas.',
-        features: ['Crystal Chandeliers', 'Pillarless Architecture', 'Dedicated Dining Hall', 'Bridal Dressing Suite', 'Valet Parking for 200+ Cars'],
+        capacity_theater: 200,
+        capacity_banquet: 150,
+        size_sqft: 4000,
+        description: 'A breath-taking pillarless ballroom adorned with crystal chandeliers, customizable mood lighting, grand stage, and royal bridal suite. Perfect for weddings, sangeet, and grand galas up to 200 guests.',
+        features: ['Crystal Chandeliers', 'Pillarless Architecture', 'Dedicated Dining Hall', 'Bridal Dressing Suite', 'Valet Car Parking'],
         image_url: 'assets/images/banquet.jpg'
     },
     {
@@ -144,7 +144,7 @@ const DEFAULT_EVENTS = [
 
 const DEFAULT_AMENITIES = [
     { id: 1, title: 'Opulent Luxury Rooms & Suites', desc: 'King plush bedding, marble bathrooms, smart climate control and 24/7 in-room dining.', icon: '🛏️', image_url: 'assets/images/room-luxury.jpg' },
-    { id: 2, title: 'Grand Banquet Hall (6,500 sq.ft)', desc: 'Pillarless architectural marvel accommodating 600+ guests for weddings and royal celebrations.', icon: '👑', image_url: 'assets/images/banquet.jpg' },
+    { id: 2, title: 'Grand Banquet Hall (4,000 sq.ft)', desc: 'Pillarless architectural marvel accommodating up to 200 guests for weddings and royal celebrations.', icon: '👑', image_url: 'assets/images/banquet.jpg' },
     { id: 3, title: 'Open Rooftop Sky Lounge', desc: 'Mesmerizing skyline vistas, handcrafted elixirs, live grills, and ambient starlit seating.', icon: '🍸', image_url: 'assets/images/rooftop.jpg' },
     { id: 4, title: 'Pool Party & Cabana Zone', desc: 'Crystal azure waters with poolside loungers, sunken bar, and sound systems for private gatherings.', icon: '🏊', image_url: 'assets/images/pool.jpg' },
     { id: 5, title: 'Executive Conference Hall', desc: '4K laser projection, dual video conferencing, high-speed optical Wi-Fi, and acoustic sound.', icon: '🎤', image_url: 'assets/images/conference.jpg' },
@@ -221,7 +221,7 @@ const DEFAULT_MESSAGES = [
         email: 'pgoel.industries@gmail.com',
         phone: '+91 9897123456',
         subject: 'Wedding Banquet Inquiry for Dec 2026',
-        message: 'Looking to book The Grand Varn Banquet Hall for 450 guests wedding reception. Please provide menu packages and bridal suite inclusions.',
+        message: 'Looking to book The Grand Varn Banquet Hall for 200 guests wedding reception. Please provide menu packages and bridal suite inclusions.',
         status: 'unread',
         created_at: '2026-09-15T09:20:00.000Z'
     },
@@ -318,17 +318,24 @@ const HotelStore = {
     },
     saveDish(categoryName, dish) {
         const dining = this.getDining();
+        if (dish.id) {
+            dining.forEach(c => {
+                if (c.category.toLowerCase() !== categoryName.toLowerCase()) {
+                    c.items = (c.items || []).filter(i => Number(i.id) !== Number(dish.id));
+                }
+            });
+        }
         let cat = dining.find(c => c.category.toLowerCase() === categoryName.toLowerCase());
         if (!cat) {
             cat = { category: categoryName, items: [] };
             dining.push(cat);
         }
         if (dish.id) {
-            const idx = cat.items.findIndex(i => i.id === Number(dish.id));
+            const idx = cat.items.findIndex(i => Number(i.id) === Number(dish.id));
             if (idx !== -1) {
-                cat.items[idx] = { ...cat.items[idx], ...dish };
+                cat.items[idx] = { ...cat.items[idx], ...dish, id: Number(dish.id) };
             } else {
-                cat.items.push(dish);
+                cat.items.push({ ...dish, id: Number(dish.id) });
             }
         } else {
             dish.id = Date.now();
@@ -353,7 +360,26 @@ const HotelStore = {
             localStorage.setItem(STORAGE_KEY_EVENTS, JSON.stringify(DEFAULT_EVENTS));
             return DEFAULT_EVENTS;
         }
-        return JSON.parse(data);
+        try {
+            const parsed = JSON.parse(data);
+            let migrated = false;
+            if (Array.isArray(parsed)) {
+                parsed.forEach(ev => {
+                    if (Number(ev.id) === 1 && Number(ev.size_sqft) === 6500 && Number(ev.capacity_theater) === 600) {
+                        ev.size_sqft = 4000;
+                        ev.capacity_theater = 200;
+                        ev.capacity_banquet = 150;
+                        ev.description = DEFAULT_EVENTS[0].description;
+                        ev.features = DEFAULT_EVENTS[0].features;
+                        migrated = true;
+                    }
+                });
+                if (migrated) localStorage.setItem(STORAGE_KEY_EVENTS, JSON.stringify(parsed));
+            }
+            return parsed;
+        } catch (e) {
+            return DEFAULT_EVENTS;
+        }
     },
     saveEvent(eventItem) {
         const events = this.getEvents();
@@ -384,7 +410,23 @@ const HotelStore = {
             localStorage.setItem(STORAGE_KEY_AMENITIES, JSON.stringify(DEFAULT_AMENITIES));
             return DEFAULT_AMENITIES;
         }
-        return JSON.parse(data);
+        try {
+            const parsed = JSON.parse(data);
+            let migrated = false;
+            if (Array.isArray(parsed)) {
+                parsed.forEach(am => {
+                    if (Number(am.id) === 2 && am.title === 'Grand Banquet Hall (6,500 sq.ft)') {
+                        am.title = DEFAULT_AMENITIES[1].title;
+                        am.desc = DEFAULT_AMENITIES[1].desc;
+                        migrated = true;
+                    }
+                });
+                if (migrated) localStorage.setItem(STORAGE_KEY_AMENITIES, JSON.stringify(parsed));
+            }
+            return parsed;
+        } catch (e) {
+            return DEFAULT_AMENITIES;
+        }
     },
     saveAmenity(amenity) {
         const amenities = this.getAmenities();

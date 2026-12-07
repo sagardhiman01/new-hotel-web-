@@ -278,51 +278,347 @@ function hydrateGalleryPage() {
         const div = document.createElement('div');
         div.className = 'gallery-item';
         div.setAttribute('data-category', item.category || 'Exterior');
-        div.setAttribute('data-src', item.image_url || 'assets/images/facade.jpg');
-        div.setAttribute('data-title', item.title || 'Hotel Varn Inn');
+
+        const imgSrc = item.image_url || 'assets/images/facade.jpg';
+        const imgTitle = item.title || 'Hotel Varn Inn';
 
         div.innerHTML = `
-            <img src="${item.image_url || 'assets/images/facade.jpg'}" alt="${item.title}" class="gallery-item-img" loading="lazy">
-            <div class="gallery-item-overlay">
-                <span class="gallery-item-category">${item.category || 'Luxury'}</span>
-                <h3 class="gallery-item-title">${item.title}</h3>
+            <div class="experience-card" style="height:380px;cursor:pointer;">
+                <img src="${imgSrc}" alt="${imgTitle}" loading="lazy">
+                <div class="experience-overlay">
+                    <span class="experience-tag">${item.category || 'Luxury'}</span>
+                    <h3 class="experience-title" style="font-size:1.4rem;">${imgTitle}</h3>
+                </div>
             </div>
         `;
+        div.addEventListener('click', () => {
+            if (typeof openLightbox === 'function') {
+                openLightbox(imgSrc, imgTitle);
+            }
+        });
         container.appendChild(div);
     });
 }
 
-// 6. Booking Submission (100% Client-side via HotelStore)
+// Date & Validation Helpers
+function getLocalDateISO(offsetDays = 0) {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() + offsetDays);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+}
+
+function addDaysISO(dateStr, days) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr || '')) return getLocalDateISO(days);
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    dt.setDate(dt.getDate() + days);
+    const yyyy = dt.getFullYear();
+    const mm = String(dt.getMonth() + 1).padStart(2, '0');
+    const dd = String(dt.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+}
+
+function validateGuestName(rawName) {
+    const name = String(rawName || '').trim();
+    if (name.length < 2 || name.length > 80) {
+        return { valid: false, error: 'Please enter your full name (2 to 80 characters).' };
+    }
+    if (!/^[A-Za-z][A-Za-z\s'.-]{1,79}$/.test(name)) {
+        return { valid: false, error: 'Full name should contain letters only (no numbers or special symbols).' };
+    }
+    const lettersOnly = name.replace(/[^A-Za-z]/g, '');
+    if (lettersOnly.length < 2 || /^(.)\1+$/i.test(lettersOnly)) {
+        return { valid: false, error: 'Please enter a valid full name.' };
+    }
+    return { valid: true, value: name.replace(/\s+/g, ' ') };
+}
+
+function validatePhone(rawPhone) {
+    const phone = String(rawPhone || '').trim();
+    if (!phone || !/^[+\d\s()-]{7,20}$/.test(phone)) {
+        return { valid: false, error: 'Please enter a valid mobile number (digits only, e.g. +91 98765 43210).' };
+    }
+    const digits = phone.replace(/\D/g, '');
+    if (/^(.)\1+$/.test(digits) || digits === '1234567890' || digits === '0123456789' || digits === '911234567890') {
+        return { valid: false, error: 'Please enter a real mobile number.' };
+    }
+    if (phone.startsWith('+')) {
+        if (digits.length < 10 || digits.length > 15) {
+            return { valid: false, error: 'International mobile number must be 10 to 15 digits.' };
+        }
+        if (digits.startsWith('91')) {
+            const local = digits.slice(2);
+            if (local.length !== 10 || !/^[6-9]\d{9}$/.test(local) || /^(.)\1+$/.test(local)) {
+                return { valid: false, error: 'Indian mobile number after +91 must be 10 valid digits starting with 6–9.' };
+            }
+        }
+    } else {
+        const local = (digits.length === 11 && digits.startsWith('0'))
+            ? digits.slice(1)
+            : (digits.length === 12 && digits.startsWith('91'))
+                ? digits.slice(2)
+                : digits;
+        if (!/^[6-9]\d{9}$/.test(local) || /^(.)\1+$/.test(local)) {
+            return { valid: false, error: 'Please enter a valid 10-digit mobile number starting with 6–9.' };
+        }
+    }
+    return { valid: true, value: phone.replace(/\s+/g, ' ') };
+}
+
+function validateEmail(rawEmail) {
+    const email = String(rawEmail || '').trim();
+    if (!email || email.length > 120 || email.includes('..') || !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email)) {
+        return { valid: false, error: 'Please enter a valid email address (e.g. name@example.com).' };
+    }
+    return { valid: true, value: email };
+}
+
+function validateStayDates(checkInStr, checkOutStr) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(checkInStr || '') || !/^\d{4}-\d{2}-\d{2}$/.test(checkOutStr || '')) {
+        return { valid: false, error: 'Please select valid Check-In and Check-Out dates.' };
+    }
+    const today = getLocalDateISO(0);
+    if (checkInStr < today) {
+        return { valid: false, error: 'Check-In date cannot be in the past.', field: 'check_in' };
+    }
+    if (checkOutStr <= checkInStr) {
+        return { valid: false, error: 'Check-Out date must be at least 1 day after Check-In date.', field: 'check_out' };
+    }
+    const [y1, m1, d1] = checkInStr.split('-').map(Number);
+    const [y2, m2, d2] = checkOutStr.split('-').map(Number);
+    const inDate = new Date(y1, m1 - 1, d1);
+    const outDate = new Date(y2, m2 - 1, d2);
+    const nights = Math.round((outDate - inDate) / 86400000);
+    if (nights < 1) {
+        return { valid: false, error: 'Minimum stay is 1 night.', field: 'check_out' };
+    }
+    if (nights > 90) {
+        return { valid: false, error: 'Maximum online booking duration is 90 nights. Please call our desk for longer stays.', field: 'check_out' };
+    }
+    return { valid: true, nights };
+}
+
+function getOrCreateErrorBanner(form) {
+    let banner = form.querySelector('.form-error-banner');
+    if (!banner) {
+        banner = document.createElement('div');
+        banner.className = 'form-error-banner';
+        const submitBtn = form.querySelector('button[type="submit"]');
+        if (submitBtn && submitBtn.parentNode === form) {
+            form.insertBefore(banner, submitBtn);
+        } else {
+            form.prepend(banner);
+        }
+    }
+    return banner;
+}
+
+function showFormValidationError(form, fieldName, message) {
+    form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+    const banner = getOrCreateErrorBanner(form);
+    banner.textContent = message;
+    banner.style.display = 'block';
+
+    if (fieldName) {
+        const fieldEl = form.querySelector(`[name="${fieldName}"]`);
+        if (fieldEl) {
+            fieldEl.classList.add('is-invalid');
+            fieldEl.focus();
+        }
+    }
+
+    if (typeof showToast === 'function') {
+        showToast(message, 'error');
+    }
+}
+
+function clearFormValidationState(form) {
+    form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+    const banner = form.querySelector('.form-error-banner');
+    if (banner) {
+        banner.textContent = '';
+        banner.style.display = 'none';
+    }
+}
+
+function updateBookingPriceSummary(form) {
+    if (!form || !window.HotelStore) return;
+    let summary = form.querySelector('.booking-price-summary');
+    if (!summary) {
+        summary = document.createElement('div');
+        summary.className = 'booking-price-summary';
+        const submitBtn = form.querySelector('button[type="submit"]');
+        if (submitBtn && submitBtn.parentNode === form) {
+            form.insertBefore(summary, submitBtn);
+        } else {
+            form.appendChild(summary);
+        }
+    }
+
+    const roomId = form.querySelector('[name="room_id"]')?.value;
+    const checkIn = form.querySelector('[name="check_in"]')?.value;
+    const checkOut = form.querySelector('[name="check_out"]')?.value;
+    const rooms = HotelStore.getRooms();
+    const room = rooms.find(r => Number(r.id) === Number(roomId));
+    const dateRes = validateStayDates(checkIn, checkOut);
+
+    if (!room) {
+        summary.style.display = 'none';
+        return;
+    }
+
+    const { effectivePrice } = getRoomPricing(room);
+    if (dateRes.valid) {
+        const total = effectivePrice * dateRes.nights;
+        summary.style.display = 'flex';
+        summary.innerHTML = `
+            <span><strong>${room.title}</strong> • ${dateRes.nights} ${dateRes.nights === 1 ? 'Night' : 'Nights'} &times; ${formatINR(effectivePrice)}</span>
+            <strong style="color:var(--gold-dark);font-size:1rem;">Total: ${formatINR(total)}</strong>
+        `;
+    } else {
+        summary.style.display = 'flex';
+        summary.innerHTML = `
+            <span><strong>${room.title}</strong></span>
+            <span style="color:var(--gold-dark);font-weight:600;">${formatINR(effectivePrice)} / night</span>
+        `;
+    }
+}
+
+function initBookingFormEnhancements() {
+    const today = getLocalDateISO(0);
+    const tomorrow = getLocalDateISO(1);
+
+    const quickIn = document.getElementById('quickCheckIn');
+    const quickOut = document.getElementById('quickCheckOut');
+    if (quickIn) {
+        quickIn.min = today;
+        if (!quickIn.value || quickIn.value < today) quickIn.value = today;
+    }
+    if (quickOut) {
+        const minOut = quickIn ? addDaysISO(quickIn.value, 1) : tomorrow;
+        quickOut.min = minOut;
+        if (!quickOut.value || quickOut.value <= (quickIn ? quickIn.value : today)) quickOut.value = minOut;
+    }
+    if (quickIn && quickOut) {
+        quickIn.addEventListener('change', () => {
+            if (quickIn.value < today) quickIn.value = today;
+            const next = addDaysISO(quickIn.value, 1);
+            quickOut.min = next;
+            if (!quickOut.value || quickOut.value <= quickIn.value) quickOut.value = next;
+        });
+    }
+
+    const bookingForm = document.getElementById('globalBookingForm');
+    if (!bookingForm) return;
+    bookingForm.noValidate = true;
+
+    const modalIn = bookingForm.querySelector('[name="check_in"]');
+    const modalOut = bookingForm.querySelector('[name="check_out"]');
+    const roomSelect = bookingForm.querySelector('[name="room_id"]');
+
+    if (modalIn) {
+        modalIn.min = today;
+        if (!modalIn.value || modalIn.value < today) modalIn.value = today;
+    }
+    if (modalOut) {
+        const minOut = modalIn ? addDaysISO(modalIn.value, 1) : tomorrow;
+        modalOut.min = minOut;
+        if (!modalOut.value || modalOut.value <= (modalIn ? modalIn.value : today)) modalOut.value = minOut;
+    }
+
+    if (modalIn && modalOut) {
+        modalIn.addEventListener('change', () => {
+            const next = addDaysISO(modalIn.value || today, 1);
+            modalOut.min = next;
+            if (!modalOut.value || modalOut.value <= modalIn.value) modalOut.value = next;
+            updateBookingPriceSummary(bookingForm);
+        });
+        modalOut.addEventListener('change', () => updateBookingPriceSummary(bookingForm));
+    }
+
+    if (roomSelect) {
+        roomSelect.addEventListener('change', () => updateBookingPriceSummary(bookingForm));
+    }
+
+    bookingForm.addEventListener('input', (e) => {
+        if (e.target.classList) e.target.classList.remove('is-invalid');
+        const banner = bookingForm.querySelector('.form-error-banner');
+        if (banner) banner.style.display = 'none';
+    });
+
+    updateBookingPriceSummary(bookingForm);
+}
+
+// 6. Booking Submission (100% Client-side via HotelStore with Strict Validation)
 function handleBookingSubmit(form) {
     if (!window.HotelStore) return;
+    clearFormValidationState(form);
+
+    const formData = new FormData(form);
+    const raw = Object.fromEntries(formData.entries());
+
+    const nameRes = validateGuestName(raw.guest_name);
+    if (!nameRes.valid) return showFormValidationError(form, 'guest_name', nameRes.error);
+
+    const phoneRes = validatePhone(raw.guest_phone);
+    if (!phoneRes.valid) return showFormValidationError(form, 'guest_phone', phoneRes.error);
+
+    const emailRes = validateEmail(raw.guest_email);
+    if (!emailRes.valid) return showFormValidationError(form, 'guest_email', emailRes.error);
+
+    const rooms = HotelStore.getRooms();
+    const selectedRoom = rooms.find(r => Number(r.id) === Number(raw.room_id));
+    if (!raw.room_id || !selectedRoom) {
+        return showFormValidationError(form, 'room_id', 'Please select a valid Room or Suite.');
+    }
+
+    const dateRes = validateStayDates(raw.check_in, raw.check_out);
+    if (!dateRes.valid) return showFormValidationError(form, dateRes.field || 'check_in', dateRes.error);
+
+    const nightlyRate = getRoomPricing(selectedRoom).effectivePrice;
+    const quickGuests = document.getElementById('quickGuests')?.value;
+    const payload = {
+        guest_name: nameRes.value,
+        guest_phone: phoneRes.value,
+        guest_email: emailRes.value,
+        room_id: Number(selectedRoom.id),
+        room_title: selectedRoom.title,
+        check_in: raw.check_in,
+        check_out: raw.check_out,
+        nights: dateRes.nights,
+        guests_count: quickGuests ? Number(quickGuests) : (selectedRoom.capacity_adults || 2),
+        total_price: nightlyRate * dateRes.nights,
+        special_requests: String(raw.special_requests || '').trim()
+    };
+
     const submitBtn = form.querySelector('button[type="submit"]');
     const originalText = submitBtn.innerHTML;
     submitBtn.disabled = true;
     submitBtn.innerHTML = '<span>Securing Reservation...</span>';
 
-    const formData = new FormData(form);
-    const payload = Object.fromEntries(formData.entries());
-
-    // Match selected room
-    const rooms = HotelStore.getRooms();
-    const selectedRoom = rooms.find(r => r.id === Number(payload.room_id)) || rooms[0];
-    if (selectedRoom) {
-        payload.room_title = selectedRoom.title;
-        payload.total_price = getRoomPricing(selectedRoom).effectivePrice;
-    }
-
     setTimeout(() => {
         const newBooking = HotelStore.addBooking(payload);
 
-        if (typeof playChime === 'function') playChime();
+        if (typeof playLuxurySound === 'function') playLuxurySound('chime');
 
         if (typeof showToast === 'function') {
-            showToast(`Reservation Confirmed! Booking Ref: ${newBooking.booking_code}. Our concierge desk will contact you.`, 'success');
+            showToast(`Reservation Confirmed! Booking Ref: ${newBooking.booking_code} (${payload.nights} ${payload.nights === 1 ? 'Night' : 'Nights'} • ${formatINR(payload.total_price)}).`, 'success');
         } else {
-            alert(`Reservation Confirmed!\nYour Booking Reference: ${newBooking.booking_code}\nOur front desk will contact you at ${payload.guest_phone}.`);
+            alert(`Reservation Confirmed!\nYour Booking Reference: ${newBooking.booking_code}\nTotal: ${formatINR(payload.total_price)}`);
         }
 
         form.reset();
+        const modalIn = form.querySelector('[name="check_in"]');
+        const modalOut = form.querySelector('[name="check_out"]');
+        if (modalIn) modalIn.value = getLocalDateISO(0);
+        if (modalOut) modalOut.value = getLocalDateISO(1);
+        hydrateBookingModalRooms();
+        updateBookingPriceSummary(form);
+
         const modal = document.getElementById('globalBookingModal');
         if (modal) {
             modal.classList.remove('active');
@@ -331,24 +627,49 @@ function handleBookingSubmit(form) {
 
         submitBtn.disabled = false;
         submitBtn.innerHTML = originalText;
-    }, 450);
+    }, 350);
 }
 
-// 7. Contact Form Submission (100% Client-side via HotelStore)
+// 7. Contact Form Submission (100% Client-side via HotelStore with Validation)
 function handleContactSubmit(form) {
     if (!window.HotelStore) return;
+    clearFormValidationState(form);
+
+    const formData = new FormData(form);
+    const raw = Object.fromEntries(formData.entries());
+
+    const nameRes = validateGuestName(raw.name);
+    if (!nameRes.valid) return showFormValidationError(form, 'name', nameRes.error);
+
+    const phoneRes = validatePhone(raw.phone);
+    if (!phoneRes.valid) return showFormValidationError(form, 'phone', phoneRes.error);
+
+    const emailRes = validateEmail(raw.email);
+    if (!emailRes.valid) return showFormValidationError(form, 'email', emailRes.error);
+
+    const msgText = String(raw.message || '').trim();
+    const msgEl = form.querySelector('[name="message"]');
+    if (msgEl?.hasAttribute('required') && msgText.length < 5) {
+        return showFormValidationError(form, 'message', 'Please enter your message (at least 5 characters).');
+    }
+
+    const payload = {
+        name: nameRes.value,
+        phone: phoneRes.value,
+        email: emailRes.value,
+        subject: String(raw.subject || '').trim(),
+        message: msgText || `Event inquiry (${String(raw.subject || 'General').trim()})`
+    };
+
     const submitBtn = form.querySelector('button[type="submit"]');
     const originalText = submitBtn.innerHTML;
     submitBtn.disabled = true;
     submitBtn.innerHTML = '<span>Sending Message...</span>';
 
-    const formData = new FormData(form);
-    const payload = Object.fromEntries(formData.entries());
-
     setTimeout(() => {
         HotelStore.addMessage(payload);
 
-        if (typeof playChime === 'function') playChime();
+        if (typeof playLuxurySound === 'function') playLuxurySound('chime');
 
         if (typeof showToast === 'function') {
             showToast('Thank you! Your message has been received by our concierge desk.', 'success');
@@ -359,7 +680,7 @@ function handleContactSubmit(form) {
         form.reset();
         submitBtn.disabled = false;
         submitBtn.innerHTML = originalText;
-    }, 400);
+    }, 350);
 }
 
 function hydrateAllPublicSections() {
@@ -368,11 +689,14 @@ function hydrateAllPublicSections() {
     hydrateRoomsPage();
     hydrateDiningPage();
     hydrateGalleryPage();
+    const bookingForm = document.getElementById('globalBookingForm');
+    if (bookingForm) updateBookingPriceSummary(bookingForm);
 }
 
 // Initialize on DOM Ready
 document.addEventListener('DOMContentLoaded', () => {
     hydrateAllPublicSections();
+    initBookingFormEnhancements();
 
     // Attach booking form listener
     const bookingForm = document.getElementById('globalBookingForm');
@@ -386,6 +710,12 @@ document.addEventListener('DOMContentLoaded', () => {
     // Attach contact form listener
     const contactForm = document.getElementById('contactInquiryForm');
     if (contactForm) {
+        contactForm.noValidate = true;
+        contactForm.addEventListener('input', (e) => {
+            if (e.target.classList) e.target.classList.remove('is-invalid');
+            const banner = contactForm.querySelector('.form-error-banner');
+            if (banner) banner.style.display = 'none';
+        });
         contactForm.addEventListener('submit', (e) => {
             e.preventDefault();
             handleContactSubmit(contactForm);
