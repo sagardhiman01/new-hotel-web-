@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Rooms & Suites Management | Hotel Varn Inn By Epsilon</title>
-    <link rel="stylesheet" href="../assets/css/admin.css?v=11.0">
+    <link rel="stylesheet" href="../assets/css/admin.css?v=12.0">
 </head>
 <body class="admin-body">
 
@@ -146,8 +146,8 @@
         </div>
     </div>
 
-    <script src="../assets/js/store.js?v=11.0"></script>
-    <script src="../assets/js/admin.js?v=11.0"></script>
+    <script src="../assets/js/store.js?v=12.0"></script>
+    <script src="../assets/js/admin.js?v=12.0"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             initAdminPage('rooms', 'Rooms & Suites Management');
@@ -202,6 +202,18 @@
             const rooms = HotelStore.getRooms();
             const tbody = document.getElementById('roomsTableBody');
             tbody.innerHTML = '';
+
+            if (!Array.isArray(rooms) || rooms.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" style="text-align:center;padding:2.5rem;color:var(--adm-text-muted);">
+                            <div style="margin-bottom:0.85rem;">No rooms found in store.</div>
+                            <button type="button" class="btn btn-adm-gold btn-adm-sm" onclick="restoreDefaultRooms()">Restore Default 3 Suites</button>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
 
             rooms.forEach(r => {
                 const tr = document.createElement('tr');
@@ -297,6 +309,14 @@
             showAdminToast(synced
                 ? 'All room prices updated across all devices!'
                 : 'All room prices saved locally (server sync unavailable).');
+        }
+
+        async function restoreDefaultRooms() {
+            const defaults = HotelStore._getDefaultSnapshot().rooms;
+            localStorage.setItem('varn_hotel_rooms', JSON.stringify(defaults));
+            await HotelStore._pushToServer({ key: 'rooms', value: defaults });
+            renderRoomsTable();
+            showAdminToast('Default 3 suites restored & synced across all devices!');
         }
 
         function openRoomModal(room = null) {

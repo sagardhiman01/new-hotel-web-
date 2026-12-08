@@ -15,28 +15,53 @@ function hydrateSiteSettings() {
     const s = HotelStore.getSettings();
 
     // Hotel name & Brand
+    const shortHotelName = (s.hotel_name || 'Hotel Varn Inn').replace(/\s+By Epsilon$/i, '');
     document.querySelectorAll('[data-bind="hotel_name"]').forEach(el => {
+        el.textContent = shortHotelName;
+    });
+    document.querySelectorAll('[data-bind="hotel_name_full"]').forEach(el => {
         el.textContent = s.hotel_name || 'Hotel Varn Inn By Epsilon';
     });
     document.querySelectorAll('[data-bind="hotel_brand"]').forEach(el => {
         el.textContent = s.hotel_brand || 'By Epsilon';
     });
 
-    // Phone 1
+    // Hero title & subtitle
+    document.querySelectorAll('[data-bind="hero_title"]').forEach(el => {
+        if (s.hero_title && s.hero_title !== 'Where Luxury Meets Royal Grandeur') {
+            el.textContent = s.hero_title;
+        }
+    });
+    document.querySelectorAll('[data-bind="hero_subtitle"]').forEach(el => {
+        if (s.hero_subtitle) el.textContent = s.hero_subtitle;
+    });
+
+    // Phone 1 (preserve icon SVG inside links if present)
     document.querySelectorAll('[data-bind="phone_1"]').forEach(el => {
-        el.textContent = s.phone_1 || '+91 7534999777';
-        if (el.tagName === 'A') el.href = `tel:${(s.phone_1 || '').replace(/[^0-9+]/g, '')}`;
+        const val = s.phone_1 || '+91 7534999777';
+        const textTarget = el.querySelector('[data-bind-text]') || el;
+        textTarget.textContent = val;
+        if (el.tagName === 'A') el.href = `tel:${val.replace(/[^0-9+]/g, '')}`;
     });
 
     // Phone 2
     document.querySelectorAll('[data-bind="phone_2"]').forEach(el => {
-        el.textContent = s.phone_2 || '+91 8937999777';
-        if (el.tagName === 'A') el.href = `tel:${(s.phone_2 || '').replace(/[^0-9+]/g, '')}`;
+        const val = s.phone_2 || '+91 8937999777';
+        const textTarget = el.querySelector('[data-bind-text]') || el;
+        textTarget.textContent = val;
+        if (el.tagName === 'A') el.href = `tel:${val.replace(/[^0-9+]/g, '')}`;
     });
 
     // Address
     document.querySelectorAll('[data-bind="address"]').forEach(el => {
         el.textContent = s.address || 'NH-58, Haridwar Road, near Vedandam Banquet Hall, Sherpur, ROORKEE, Uttarakhand 247667';
+    });
+
+    // Google Maps Embed URL
+    document.querySelectorAll('[data-bind="google_maps_url"]').forEach(el => {
+        if (s.google_maps_url && el.tagName === 'IFRAME' && el.src !== s.google_maps_url) {
+            el.src = s.google_maps_url;
+        }
     });
 
     // Email
@@ -58,10 +83,15 @@ function hydrateSiteSettings() {
         el.textContent = s.tagline || 'Luxury Hospitality • Booking Open Now';
     });
 
-    // WhatsApp links
+    // WhatsApp links & display text
+    const waNum = (s.whatsapp || '917534999777').replace(/[^0-9]/g, '');
     document.querySelectorAll('[data-bind="whatsapp_link"]').forEach(el => {
-        const num = (s.whatsapp || '917534999777').replace(/[^0-9]/g, '');
-        el.href = `https://wa.me/${num}?text=Hello%20Hotel%20Varn%20Inn,%20I%20would%20like%20to%20inquire%20about%20room%20booking%20and%20events.`;
+        el.href = `https://wa.me/${waNum}?text=Hello%20Hotel%20Varn%20Inn,%20I%20would%20like%20to%20inquire%20about%20room%20booking%20and%20events.`;
+    });
+    document.querySelectorAll('[data-bind="whatsapp_display"]').forEach(el => {
+        el.textContent = waNum.startsWith('91') && waNum.length === 12
+            ? `+91 ${waNum.slice(2, 7)} ${waNum.slice(7)}`
+            : `+${waNum}`;
     });
 
     // Operating Hours
@@ -116,9 +146,13 @@ function hydrateBookingModalRooms() {
 
 // Shared renderer for Room Cards (Index & Rooms pages)
 function renderRoomCards(container, rooms) {
-    if (!container || !Array.isArray(rooms) || rooms.length === 0) return;
+    if (!container || !Array.isArray(rooms)) return;
 
     container.innerHTML = '';
+    if (rooms.length === 0) {
+        container.innerHTML = '<div style="text-align:center;padding:3rem 1.5rem;background:#ffffff;border:1px solid var(--gold-border);border-radius:12px;color:var(--text-secondary);">Suites are currently being updated. Please call our reservation desk for availability.</div>';
+        return;
+    }
     rooms.forEach((room, idx) => {
         const isReversed = idx % 2 === 1;
         const amenitiesHtml = (room.amenities || []).map(a => `<span class="amenity-pill">${a}</span>`).join('');
@@ -216,14 +250,23 @@ function hydrateRoomsComparisonTable(rooms) {
     `;
 }
 
+function hydrateFooterRooms(rooms) {
+    if (!Array.isArray(rooms) || rooms.length === 0) return;
+    document.querySelectorAll('[data-bind="footer_rooms"]').forEach(ul => {
+        const itemsHtml = rooms.map(r => `<li><a href="rooms.html" class="footer-link">${r.title}</a></li>`).join('');
+        ul.innerHTML = `${itemsHtml}<li><a href="amenities.html" class="footer-link">All Hotel Amenities</a></li>`;
+    });
+}
+
 function hydrateRoomsPage() {
     if (!window.HotelStore) return;
     const rooms = HotelStore.getRooms();
-    if (!Array.isArray(rooms) || rooms.length === 0) return;
+    if (!Array.isArray(rooms)) return;
 
     renderRoomCards(document.getElementById('homeRoomsContainer'), rooms);
     renderRoomCards(document.getElementById('roomsCatalogContainer'), rooms);
     hydrateRoomsComparisonTable(rooms);
+    hydrateFooterRooms(rooms);
 }
 
 // 4. Dynamic Hydration for Dining Page
@@ -242,7 +285,7 @@ function hydrateDiningPage() {
         let dishesHtml = '';
         (cat.items || []).forEach(item => {
             const vegIcon = item.dietary === 'veg' ? '<span class="dietary-symbol veg"></span>' : '<span class="dietary-symbol nonveg"></span>';
-            const specialTag = item.is_special ? '<span style="font-size:0.7rem;color:var(--gold);margin-left:0.4rem;">★ Chef\'s Special</span>' : '';
+            const specialTag = item.is_special ? '<span style="font-size:0.7rem;color:var(--gold-dark);margin-left:0.4rem;">★ Chef\'s Special</span>' : '';
 
             dishesHtml += `
                 <div>
@@ -256,12 +299,121 @@ function hydrateDiningPage() {
         });
 
         catCard.innerHTML = `
-            <h3 class="font-serif" style="font-size:1.5rem;color:var(--gold);margin-bottom:1.25rem;border-bottom:1px solid var(--gold-border);padding-bottom:0.6rem;">${cat.category}</h3>
+            <h3 class="font-serif" style="font-size:1.5rem;color:var(--gold-dark);margin-bottom:1.25rem;border-bottom:1px solid var(--gold-border);padding-bottom:0.6rem;">${cat.category}</h3>
             <div class="dining-menu-grid">
-                ${dishesHtml}
+                ${dishesHtml || '<p style="color:var(--text-muted);font-size:0.85rem;">No items currently listed in this section.</p>'}
             </div>
         `;
         container.appendChild(catCard);
+    });
+}
+
+// 4B. Dynamic Hydration for Events & Banquets Page + Home Banquet Card
+function hydrateEventsPage() {
+    if (!window.HotelStore) return;
+    const events = HotelStore.getEvents();
+    if (!Array.isArray(events) || events.length === 0) return;
+
+    const settings = HotelStore.getSettings();
+    const phoneHref = `tel:${(settings.phone_1 || '+917534999777').replace(/[^0-9+]/g, '')}`;
+
+    // Update Home page Banquet card if present
+    const homeBanquet = document.getElementById('homeBanquetCard');
+    if (homeBanquet && events[0]) {
+        const b = events[0];
+        const imgEl = homeBanquet.querySelector('img');
+        const titleEl = homeBanquet.querySelector('.experience-title');
+        const descEl = homeBanquet.querySelector('.experience-desc');
+        if (imgEl && b.image_url) imgEl.src = b.image_url;
+        if (titleEl) titleEl.textContent = b.name;
+        if (descEl) descEl.textContent = `A ${Number(b.size_sqft || 4000).toLocaleString('en-IN')} sq.ft ballroom with ${b.capacity_theater || 200} maximum gathering capacity.`;
+    }
+
+    const container = document.getElementById('eventsCatalogContainer');
+    if (container) {
+        container.innerHTML = '';
+        events.forEach((ev, idx) => {
+            const isReversed = idx % 2 === 1;
+            const featuresHtml = (ev.features || []).map(f => `<span class="amenity-pill">${f}</span>`).join('');
+            const card = document.createElement('div');
+            card.className = 'suite-card-magazine';
+            card.innerHTML = `
+                <div class="suite-photo-wrap" style="${isReversed ? 'order:2;' : ''}">
+                    <img src="${ev.image_url || 'assets/images/banquet.jpg'}" alt="${ev.name}" loading="lazy">
+                    <span class="suite-badge" style="background:linear-gradient(135deg, #f59e0b, #997b24);color:#07090e;font-weight:700;">${Number(ev.size_sqft || 4000).toLocaleString('en-IN')} SQ.FT VENUE</span>
+                </div>
+                <div class="suite-details-wrap" style="${isReversed ? 'order:1;' : ''}">
+                    <div class="suite-class-eyebrow">${ev.subtitle || 'Celebrations & Events'}</div>
+                    <h2 class="suite-title">${ev.name}</h2>
+                    <div class="suite-specs-row">
+                        <span>${ev.capacity_theater || 200} Theater Capacity</span> • <span>${ev.capacity_banquet || 150} Banquet Seating</span> • <span>${Number(ev.size_sqft || 4000).toLocaleString('en-IN')} sq.ft</span>
+                    </div>
+                    <p class="suite-desc">${ev.description || ''}</p>
+                    <div style="margin-bottom:1.5rem;">${featuresHtml}</div>
+                    <div class="suite-pricing-action">
+                        <div>
+                            <span class="suite-rate-num" style="font-size:1.4rem;">Custom Packages</span>
+                            <div class="suite-rate-period">Bespoke Wedding &amp; Corporate Rates</div>
+                        </div>
+                        <a href="${phoneHref}" class="btn btn-gold btn-sm">Inquire for Dates &rarr;</a>
+                    </div>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    const capTable = document.getElementById('eventsCapacityTable');
+    if (capTable) {
+        const rowsHtml = events.map((ev, idx) => {
+            const border = idx === events.length - 1 ? '' : 'border-bottom:1px solid var(--border-subtle);';
+            return `
+                <tr style="${border}">
+                    <td style="padding:1rem 1.4rem;font-weight:700;color:var(--text-primary);">${ev.name}</td>
+                    <td style="padding:1rem 1.4rem;text-align:center;">${Number(ev.size_sqft || 0).toLocaleString('en-IN')} sq.ft</td>
+                    <td style="padding:1rem 1.4rem;text-align:center;">${ev.capacity_theater || '—'} Guests</td>
+                    <td style="padding:1rem 1.4rem;text-align:center;background:rgba(212,143,31,0.04);font-weight:600;">${ev.capacity_banquet || '—'} Guests</td>
+                    <td style="padding:1rem 1.4rem;text-align:center;color:var(--gold-dark);font-weight:700;">${ev.capacity_theater || '—'} Max Gathering</td>
+                </tr>
+            `;
+        }).join('');
+        capTable.innerHTML = `
+            <thead>
+                <tr style="background:var(--bg-surface-elevated);border-bottom:2px solid var(--gold);">
+                    <th style="padding:1.1rem 1.4rem;text-align:left;font-family:var(--font-serif);color:var(--text-primary);font-size:0.95rem;">Venue Name</th>
+                    <th style="padding:1.1rem 1.4rem;text-align:center;font-family:var(--font-serif);color:var(--text-primary);font-size:0.95rem;">Area (Sq.Ft)</th>
+                    <th style="padding:1.1rem 1.4rem;text-align:center;font-family:var(--font-serif);color:var(--text-primary);font-size:0.95rem;">Theater Style</th>
+                    <th style="padding:1.1rem 1.4rem;text-align:center;font-family:var(--font-serif);color:var(--gold-dark);font-size:0.95rem;background:rgba(212,143,31,0.08);">Round Table Gala</th>
+                    <th style="padding:1.1rem 1.4rem;text-align:center;font-family:var(--font-serif);color:var(--text-primary);font-size:0.95rem;">Max Gathering</th>
+                </tr>
+            </thead>
+            <tbody style="font-size:0.85rem;color:var(--text-secondary);">${rowsHtml}</tbody>
+        `;
+    }
+}
+
+// 4C. Dynamic Hydration for Amenities Page
+function hydrateAmenitiesPage() {
+    const container = document.getElementById('amenitiesGrid');
+    if (!container || !window.HotelStore) return;
+
+    const amenities = HotelStore.getAmenities();
+    if (!Array.isArray(amenities) || amenities.length === 0) return;
+
+    container.innerHTML = '';
+    amenities.forEach(am => {
+        const card = document.createElement('div');
+        card.className = 'experience-card';
+        card.innerHTML = `
+            <img src="${am.image_url || 'assets/images/facade.jpg'}" alt="${am.title}" loading="lazy">
+            <div class="experience-overlay">
+                <span class="experience-tag">${am.category || 'Luxury Amenity'}</span>
+                <h3 class="experience-title">${am.title}</h3>
+                <p class="experience-desc">${am.desc || ''}</p>
+                <button type="button" class="btn btn-gold btn-sm" data-open-booking style="align-self:flex-start;">Reserve Experience &rarr;</button>
+            </div>
+        `;
+        container.appendChild(card);
     });
 }
 
@@ -600,8 +752,9 @@ function handleBookingSubmit(form) {
     submitBtn.disabled = true;
     submitBtn.innerHTML = '<span>Securing Reservation...</span>';
 
-    setTimeout(() => {
+    setTimeout(async () => {
         const newBooking = HotelStore.addBooking(payload);
+        await HotelStore.flushSync();
 
         if (typeof playLuxurySound === 'function') playLuxurySound('chime');
 
@@ -666,8 +819,9 @@ function handleContactSubmit(form) {
     submitBtn.disabled = true;
     submitBtn.innerHTML = '<span>Sending Message...</span>';
 
-    setTimeout(() => {
+    setTimeout(async () => {
         HotelStore.addMessage(payload);
+        await HotelStore.flushSync();
 
         if (typeof playLuxurySound === 'function') playLuxurySound('chime');
 
@@ -688,6 +842,8 @@ function hydrateAllPublicSections() {
     hydrateBookingModalRooms();
     hydrateRoomsPage();
     hydrateDiningPage();
+    hydrateEventsPage();
+    hydrateAmenitiesPage();
     hydrateGalleryPage();
     const bookingForm = document.getElementById('globalBookingForm');
     if (bookingForm) updateBookingPriceSummary(bookingForm);

@@ -122,6 +122,18 @@ function handleStoreApi(req, res) {
                     return;
                 }
 
+                if (payload.action === 'replace_all' && payload.data && typeof payload.data === 'object') {
+                    const next = {};
+                    for (const k of Object.keys(payload.data)) {
+                        if (ALLOWED_STORE_KEYS.has(k)) {
+                            next[k] = payload.data[k];
+                        }
+                    }
+                    writeStoreData(next);
+                    sendJson(res, 200, { ok: true, data: next });
+                    return;
+                }
+
                 if (payload.action === 'append' && ALLOWED_STORE_KEYS.has(payload.key) && payload.item) {
                     const list = Array.isArray(store[payload.key]) ? store[payload.key] : [];
                     list.unshift(payload.item);

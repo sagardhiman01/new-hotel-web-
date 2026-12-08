@@ -252,11 +252,39 @@ const HotelStore = {
     _activeEndpoint: null,
     _syncMode: 'checking',
     _lastPushPromise: Promise.resolve(false),
+    _pushChain: Promise.resolve(true),
 
     _getCandidateEndpoints() {
         const isAdmin = typeof window !== 'undefined' && window.location && window.location.pathname.includes('/admin/');
         const phpPath = isAdmin ? '../api/store.php' : 'api/store.php';
         return ['/api/store', phpPath];
+    },
+
+    _safeParse(raw, fallback) {
+        if (!raw) return fallback;
+        try {
+            const parsed = JSON.parse(raw);
+            return parsed !== null && parsed !== undefined ? parsed : fallback;
+        } catch (e) {
+            return fallback;
+        }
+    },
+
+    _cloneDefault(val) {
+        return JSON.parse(JSON.stringify(val));
+    },
+
+    _getDefaultSnapshot() {
+        return {
+            settings: this._cloneDefault(DEFAULT_SETTINGS),
+            rooms: this._cloneDefault(DEFAULT_ROOMS),
+            dining: this._cloneDefault(DEFAULT_DINING),
+            events: this._cloneDefault(DEFAULT_EVENTS),
+            amenities: this._cloneDefault(DEFAULT_AMENITIES),
+            gallery: this._cloneDefault(DEFAULT_GALLERY),
+            bookings: this._cloneDefault(DEFAULT_BOOKINGS),
+            messages: this._cloneDefault(DEFAULT_MESSAGES)
+        };
     },
 
     async _fetchJsonNoStore(url, options = {}) {
@@ -295,11 +323,12 @@ const HotelStore = {
     },
 
     _pushToServer(payload) {
-        const task = (async () => {
+        const run = async () => {
             try {
                 const ep = await this._ensureEndpoint();
                 if (!ep) return false;
-                const res = await fetch(ep, {
+                const sep = ep.includes('?') ? '&' : '?';
+                const res = await fetch(`${ep}${sep}_=${Date.now()}`, {
                     method: 'POST',
                     cache: 'no-store',
                     headers: { 'Content-Type': 'application/json' },
@@ -311,9 +340,11 @@ const HotelStore = {
             } catch (e) {
                 return false;
             }
-        })();
-        this._lastPushPromise = task;
-        return task;
+        };
+        const chained = this._pushChain.then(run, run);
+        this._pushChain = chained.catch(() => false);
+        this._lastPushPromise = chained;
+        return chained;
     },
 
     flushSync() {
@@ -354,10 +385,16 @@ const HotelStore = {
                             }
                         });
                     } else {
+                        const missingData = {};
                         for (const k of Object.keys(REMOTE_KEY_MAP)) {
                             if (serverData[k] !== undefined) {
                                 localStorage.setItem(REMOTE_KEY_MAP[k], JSON.stringify(serverData[k]));
+                            } else {
+                                missingData[k] = this._cloneDefault(this._getDefaultSnapshot()[k]);
                             }
+                        }
+                        if (Object.keys(missingData).length > 0) {
+                            await this._pushToServer({ action: 'seed', data: missingData });
                         }
                         this.getSettings();
                         this.getEvents();
@@ -455,7 +492,8 @@ const HotelStore = {
             localStorage.setItem(STORAGE_KEY_DINING, JSON.stringify(DEFAULT_DINING));
             return DEFAULT_DINING;
         }
-        return JSON.parse(data);
+        const parsed = this._safeParse(data, DEFAULT_DINING);
+        return Array.isArray(parsed) ? parsed : DEFAULT_DINING;
     },
     saveDish(categoryName, dish) {
         const dining = this.getDining();
@@ -527,11 +565,11 @@ const HotelStore = {
     saveEvent(eventItem) {
         const events = this.getEvents();
         if (eventItem.id) {
-            const idx = events.findIndex(e => e.id === Number(eventItem.id));
+            const idx = events.findIndex(e => Number(e.id) === Number(eventItem.id));
             if (idx !== -1) {
-                events[idx] = { ...events[idx], ...eventItem };
+                events[idx] = { ...events[idx], ...eventItem, id: Number(eventItem.id) };
             } else {
-                events.push(eventItem);
+                events.push({ ...eventItem, id: Number(eventItem.id) });
             }
         } else {
             eventItem.id = Date.now();
@@ -542,7 +580,7 @@ const HotelStore = {
         return events;
     },
     deleteEvent(id) {
-        const events = this.getEvents().filter(e => e.id !== Number(id));
+        const events = this.getEvents().filter(e => Number(e.id) !== Number(id));
         localStorage.setItem(STORAGE_KEY_EVENTS, JSON.stringify(events));
         this._pushToServer({ key: 'events', value: events });
         return events;
@@ -576,11 +614,11 @@ const HotelStore = {
     saveAmenity(amenity) {
         const amenities = this.getAmenities();
         if (amenity.id) {
-            const idx = amenities.findIndex(a => a.id === Number(amenity.id));
+            const idx = amenities.findIndex(a => Number(a.id) === Number(amenity.id));
             if (idx !== -1) {
-                amenities[idx] = { ...amenities[idx], ...amenity };
+                amenities[idx] = { ...amenities[idx], ...amenity, id: Number(amenity.id) };
             } else {
-                amenities.push(amenity);
+                amenities.push({ ...amenity, id: Number(amenity.id) });
             }
         } else {
             amenity.id = Date.now();
@@ -591,7 +629,7 @@ const HotelStore = {
         return amenities;
     },
     deleteAmenity(id) {
-        const amenities = this.getAmenities().filter(a => a.id !== Number(id));
+        const amenities = this.getAmenities().filter(a => Number(a.id) !== Number(id));
         localStorage.setItem(STORAGE_KEY_AMENITIES, JSON.stringify(amenities));
         this._pushToServer({ key: 'amenities', value: amenities });
         return amenities;
@@ -604,16 +642,17 @@ const HotelStore = {
             localStorage.setItem(STORAGE_KEY_GALLERY, JSON.stringify(DEFAULT_GALLERY));
             return DEFAULT_GALLERY;
         }
-        return JSON.parse(data);
+        const parsed = this._safeParse(data, DEFAULT_GALLERY);
+        return Array.isArray(parsed) ? parsed : DEFAULT_GALLERY;
     },
     saveGalleryItem(item) {
         const gallery = this.getGallery();
         if (item.id) {
-            const idx = gallery.findIndex(g => g.id === Number(item.id));
+            const idx = gallery.findIndex(g => Number(g.id) === Number(item.id));
             if (idx !== -1) {
-                gallery[idx] = { ...gallery[idx], ...item };
+                gallery[idx] = { ...gallery[idx], ...item, id: Number(item.id) };
             } else {
-                gallery.unshift(item);
+                gallery.unshift({ ...item, id: Number(item.id) });
             }
         } else {
             item.id = Date.now();
@@ -624,7 +663,7 @@ const HotelStore = {
         return gallery;
     },
     deleteGalleryItem(id) {
-        const gallery = this.getGallery().filter(g => g.id !== Number(id));
+        const gallery = this.getGallery().filter(g => Number(g.id) !== Number(id));
         localStorage.setItem(STORAGE_KEY_GALLERY, JSON.stringify(gallery));
         this._pushToServer({ key: 'gallery', value: gallery });
         return gallery;
@@ -637,7 +676,8 @@ const HotelStore = {
             localStorage.setItem(STORAGE_KEY_BOOKINGS, JSON.stringify(DEFAULT_BOOKINGS));
             return DEFAULT_BOOKINGS;
         }
-        return JSON.parse(data);
+        const parsed = this._safeParse(data, DEFAULT_BOOKINGS);
+        return Array.isArray(parsed) ? parsed : DEFAULT_BOOKINGS;
     },
     addBooking(booking) {
         const bookings = this.getBookings();
@@ -716,15 +756,11 @@ const HotelStore = {
 
     // 10. Factory Reset
     resetAllData() {
-        localStorage.removeItem(STORAGE_KEY_SETTINGS);
-        localStorage.removeItem(STORAGE_KEY_ROOMS);
-        localStorage.removeItem(STORAGE_KEY_DINING);
-        localStorage.removeItem(STORAGE_KEY_EVENTS);
-        localStorage.removeItem(STORAGE_KEY_AMENITIES);
-        localStorage.removeItem(STORAGE_KEY_GALLERY);
-        localStorage.removeItem(STORAGE_KEY_BOOKINGS);
-        localStorage.removeItem(STORAGE_KEY_MESSAGES);
-        this._pushToServer({ action: 'reset' });
+        const defaults = this._getDefaultSnapshot();
+        for (const k of Object.keys(REMOTE_KEY_MAP)) {
+            localStorage.setItem(REMOTE_KEY_MAP[k], JSON.stringify(defaults[k]));
+        }
+        this._pushToServer({ action: 'replace_all', data: defaults });
         return true;
     }
 };

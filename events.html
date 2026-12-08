@@ -9,8 +9,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,600&family=Inter:wght@200;300;400;500;600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="assets/css/style.css?v=11.0">
-    <link rel="stylesheet" href="assets/css/animations.css?v=11.0">
+    <link rel="stylesheet" href="assets/css/style.css?v=12.0">
+    <link rel="stylesheet" href="assets/css/animations.css?v=12.0">
 </head>
 <body>
 
@@ -43,7 +43,7 @@
                         </linearGradient>
                     </defs>
                 </svg>
-                <div class="brand-name">HOTEL VARN INN</div>
+                <div class="brand-name" data-bind="hotel_name">HOTEL VARN INN</div>
                 <div class="brand-byline" data-bind="hotel_brand">BY EPSILON • ROORKEE</div>
             </a>
             <nav class="nav-menu">
@@ -85,7 +85,7 @@
 
     <!-- VENUES -->
     <section class="suites-section">
-        <div class="container">
+        <div class="container" id="eventsCatalogContainer">
 
             <!-- Venue 1: The Grand Varn Banquet -->
             <div class="suite-card-magazine">
@@ -167,7 +167,7 @@
             </div>
 
             <div style="overflow-x:auto;">
-                <table style="width:100%;border-collapse:collapse;min-width:650px;background:#ffffff;border:1px solid var(--gold-border);border-radius:10px;overflow:hidden;box-shadow:var(--shadow-subtle);">
+                <table id="eventsCapacityTable" style="width:100%;border-collapse:collapse;min-width:650px;background:#ffffff;border:1px solid var(--gold-border);border-radius:10px;overflow:hidden;box-shadow:var(--shadow-subtle);">
                     <thead>
                         <tr style="background:var(--bg-surface-elevated);border-bottom:2px solid var(--gold);">
                             <th style="padding:1.1rem 1.4rem;text-align:left;font-family:var(--font-serif);color:var(--text-primary);font-size:0.95rem;">Venue Name</th>
@@ -310,25 +310,25 @@
         <div class="container">
             <div class="footer-grid">
                 <div class="footer-brand">
-                    <h3>HOTEL VARN INN</h3>
-                    <div style="font-size:0.75rem;color:var(--gold);letter-spacing:0.2em;text-transform:uppercase;margin-bottom:1rem;">BY EPSILON &bull; ROORKEE</div>
+                    <h3 data-bind="hotel_name">HOTEL VARN INN</h3>
+                    <div style="font-size:0.75rem;color:var(--gold);letter-spacing:0.2em;text-transform:uppercase;margin-bottom:1rem;" data-bind="hotel_brand">BY EPSILON &bull; ROORKEE</div>
                     <p style="color:var(--text-secondary);font-size:0.9rem;line-height:1.8;margin-bottom:1.5rem;">
                         Roorkee's benchmark for 5-star luxury accommodations, royal celebrations, and elevated culinary moments on NH-58 Haridwar Road.
                     </p>
                     <div style="font-size:0.85rem;color:var(--text-secondary);line-height:1.9;">
                         <div style="margin-bottom:0.5rem;display:flex;align-items:flex-start;gap:0.4rem;">
                             <svg class="anim-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="var(--gold)" stroke-width="2" style="flex-shrink:0;margin-top:4px;"><path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8zm0 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/></svg>
-                            <span>NH-58, Haridwar Road, near Vedandam Banquet Hall, Sherpur, Roorkee, Uttarakhand 247667</span>
+                            <span data-bind="address">NH-58, Haridwar Road, near Vedandam Banquet Hall, Sherpur, Roorkee, Uttarakhand 247667</span>
                         </div>
-                        <a href="tel:+917534999777" style="color:var(--gold);text-decoration:none;display:flex;align-items:center;gap:0.4rem;margin-bottom:0.3rem;">
+                        <a href="tel:+917534999777" data-bind="phone_1" style="color:var(--gold);text-decoration:none;display:flex;align-items:center;gap:0.4rem;margin-bottom:0.3rem;">
                             <svg class="anim-icon" viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
-                            +91 7534999777
+                            <span data-bind-text>+91 7534999777</span>
                         </a>
-                        <a href="tel:+918937999777" style="color:var(--gold);text-decoration:none;display:flex;align-items:center;gap:0.4rem;margin-bottom:0.3rem;">
+                        <a href="tel:+918937999777" data-bind="phone_2" style="color:var(--gold);text-decoration:none;display:flex;align-items:center;gap:0.4rem;margin-bottom:0.3rem;">
                             <svg class="anim-icon" viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
-                            +91 8937999777
+                            <span data-bind-text>+91 8937999777</span>
                         </a>
-                        <a href="https://wa.me/917534999777" target="_blank" rel="noopener" style="color:#25D366;text-decoration:none;display:flex;align-items:center;gap:0.4rem;">
+                        <a href="https://wa.me/917534999777" data-bind="whatsapp_link" target="_blank" rel="noopener" style="color:#25D366;text-decoration:none;display:flex;align-items:center;gap:0.4rem;">
                             <svg class="anim-icon icon-pulse" viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2z"/></svg>
                             WhatsApp Concierge
                         </a>
@@ -337,7 +337,7 @@
 
                 <div class="footer-col">
                     <h4>Accommodations</h4>
-                    <ul class="footer-links">
+                    <ul class="footer-links" data-bind="footer_rooms">
                         <li><a href="rooms.html" class="footer-link">Deluxe Executive Room</a></li>
                         <li><a href="rooms.html" class="footer-link">Super Deluxe Luxury Suite</a></li>
                         <li><a href="rooms.html" class="footer-link">Presidential Royal Suite</a></li>
@@ -404,10 +404,10 @@
         </svg>
     </a>
 
-    <script src="assets/js/main.js?v=11.0"></script>
-    <script src="assets/js/animations.js?v=11.0"></script>
-    <script src="assets/js/store.js?v=11.0"></script>
-    <script src="assets/js/api.js?v=11.0"></script>
+    <script src="assets/js/main.js?v=12.0"></script>
+    <script src="assets/js/animations.js?v=12.0"></script>
+    <script src="assets/js/store.js?v=12.0"></script>
+    <script src="assets/js/api.js?v=12.0"></script>
 </body>
 </html>
 
