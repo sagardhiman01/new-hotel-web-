@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Rooms & Suites Management | Hotel Varn Inn By Epsilon</title>
-    <link rel="stylesheet" href="../assets/css/admin.css">
+    <link rel="stylesheet" href="../=11.0">
 </head>
 <body class="admin-body">
 
@@ -85,14 +85,14 @@
                     </div>
                 </div>
 
-                <div class="adm-form-grid-2">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;">
                     <div class="form-group">
-                        <label class="form-label">Regular Price (₹) *</label>
-                        <input type="number" id="room_price" class="form-control" min="0" placeholder="3499" required>
+                        <label class="form-label">Website Selling Price (₹) * <span style="font-weight:400;color:var(--adm-text-dim);text-transform:none;">(Shown on UI)</span></label>
+                        <input type="number" id="room_price" class="form-control" min="0" placeholder="2799" required>
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Offer / Discount Price (₹) <span style="font-weight:400;color:var(--adm-text-dim);text-transform:none;">(Optional)</span></label>
-                        <input type="number" id="room_discount" class="form-control" min="0" placeholder="Leave blank for Regular Price">
+                        <label class="form-label">Cut / Old MRP Price (₹) <span style="font-weight:400;color:var(--adm-text-dim);text-transform:none;">(Optional strike-through)</span></label>
+                        <input type="number" id="room_discount" class="form-control" min="0" placeholder="e.g. 3499 (Optional)">
                     </div>
                 </div>
 
@@ -146,8 +146,8 @@
         </div>
     </div>
 
-    <script src="../assets/js/store.js"></script>
-    <script src="../assets/js/admin.js"></script>
+    <script src="../=11.0"></script>
+    <script src="../=11.0"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             initAdminPage('rooms', 'Rooms & Suites Management');
@@ -174,6 +174,30 @@
             return (disc !== null && disc > 0) ? disc : reg;
         }
 
+        function getCutPrice(r) {
+            const reg = Number(r.price_per_night) || 0;
+            const eff = getEffectivePrice(r);
+            return reg > eff ? reg : '';
+        }
+
+        function buildRoomPriceFields(livePrice, cutPrice) {
+            if (cutPrice !== null && cutPrice > livePrice) {
+                return { price_per_night: cutPrice, discount_price: livePrice };
+            }
+            return { price_per_night: livePrice, discount_price: null };
+        }
+
+        function updateInlinePreview(id) {
+            const liveInput = document.getElementById(`inline_live_${id}`);
+            const cutInput = document.getElementById(`inline_cut_${id}`);
+            const previewEl = document.getElementById(`inline_preview_${id}`);
+            if (!previewEl) return;
+            const liveVal = Number(liveInput?.value || 0);
+            const cutVal = cutInput?.value.trim() ? Number(cutInput.value) : null;
+            const cutText = (cutVal && cutVal > liveVal) ? ` <span style="text-decoration:line-through;color:var(--adm-text-dim);font-weight:400;margin-left:0.35rem;">${formatINR(cutVal)}</span>` : '';
+            previewEl.innerHTML = `Live Website Price: ${formatINR(liveVal)} / night${cutText}`;
+        }
+
         function renderRoomsTable() {
             const rooms = HotelStore.getRooms();
             const tbody = document.getElementById('roomsTableBody');
@@ -182,7 +206,8 @@
             rooms.forEach(r => {
                 const tr = document.createElement('tr');
                 const effectivePrice = getEffectivePrice(r);
-                const discountVal = (r.discount_price !== null && r.discount_price !== undefined && Number(r.discount_price) > 0) ? r.discount_price : '';
+                const cutPrice = getCutPrice(r);
+                const cutPreview = cutPrice ? ` <span style="text-decoration:line-through;color:var(--adm-text-dim);font-weight:400;margin-left:0.35rem;">${formatINR(cutPrice)}</span>` : '';
 
                 tr.innerHTML = `
                     <td data-label="Photo" style="width:90px;">
@@ -197,17 +222,17 @@
                         <div style="font-size:0.75rem;color:var(--adm-text-dim);">${r.capacity_adults || 2} Adults • ${r.size_sqft || 380} sq.ft</div>
                     </td>
                     <td data-label="Pricing" style="min-width:290px;">
-                        <div style="margin-bottom:0.4rem;font-size:0.78rem;color:var(--adm-gold);font-weight:600;">
-                            Live UI Price: ${formatINR(effectivePrice)} / night
+                        <div id="inline_preview_${r.id}" style="margin-bottom:0.4rem;font-size:0.78rem;color:var(--adm-gold);font-weight:600;">
+                            Live Website Price: ${formatINR(effectivePrice)} / night${cutPreview}
                         </div>
                         <div class="adm-inline-price-row" style="display:flex;gap:0.45rem;align-items:flex-end;flex-wrap:wrap;">
                             <div>
-                                <label style="display:block;font-size:0.68rem;color:var(--adm-text-dim);margin-bottom:2px;">Regular (₹)</label>
-                                <input type="number" min="0" id="inline_price_${r.id}" value="${r.price_per_night}" class="form-control" style="width:95px;padding:0.35rem 0.5rem;font-size:0.82rem;" onkeydown="if(event.key==='Enter'){event.preventDefault();updateRoomPrice(${r.id});}">
+                                <label style="display:block;font-size:0.68rem;color:#f8fafc;font-weight:600;margin-bottom:2px;">Website Price (₹)</label>
+                                <input type="number" min="0" id="inline_live_${r.id}" value="${effectivePrice}" class="form-control" style="width:105px;padding:0.35rem 0.5rem;font-size:0.82rem;" oninput="updateInlinePreview(${r.id})" onkeydown="if(event.key==='Enter'){event.preventDefault();updateRoomPrice(${r.id});}">
                             </div>
                             <div>
-                                <label style="display:block;font-size:0.68rem;color:var(--adm-text-dim);margin-bottom:2px;">Offer (₹)</label>
-                                <input type="number" min="0" id="inline_discount_${r.id}" value="${discountVal}" placeholder="None" class="form-control" style="width:95px;padding:0.35rem 0.5rem;font-size:0.82rem;" onkeydown="if(event.key==='Enter'){event.preventDefault();updateRoomPrice(${r.id});}">
+                                <label style="display:block;font-size:0.68rem;color:var(--adm-text-dim);margin-bottom:2px;">Cut MRP (Opt)</label>
+                                <input type="number" min="0" id="inline_cut_${r.id}" value="${cutPrice}" placeholder="None" class="form-control" style="width:95px;padding:0.35rem 0.5rem;font-size:0.82rem;" oninput="updateInlinePreview(${r.id})" onkeydown="if(event.key==='Enter'){event.preventDefault();updateRoomPrice(${r.id});}">
                             </div>
                             <button type="button" class="btn btn-adm-gold btn-adm-sm" onclick="updateRoomPrice(${r.id})">Update</button>
                         </div>
@@ -227,51 +252,45 @@
         }
 
         function readInlineRoomPrices(id) {
-            const regInput = document.getElementById(`inline_price_${id}`);
-            const discInput = document.getElementById(`inline_discount_${id}`);
-            const regVal = Number(regInput ? regInput.value : 0);
-            const discRaw = discInput ? discInput.value.trim() : '';
-            const discVal = discRaw !== '' ? Number(discRaw) : null;
-            return { regVal, discVal };
+            const liveInput = document.getElementById(`inline_live_${id}`);
+            const cutInput = document.getElementById(`inline_cut_${id}`);
+            const liveVal = Number(liveInput ? liveInput.value : 0);
+            const cutRaw = cutInput ? cutInput.value.trim() : '';
+            const cutVal = cutRaw !== '' ? Number(cutRaw) : null;
+            return { liveVal, cutVal };
         }
 
         async function updateRoomPrice(id) {
             const room = HotelStore.getRooms().find(r => Number(r.id) === Number(id));
             if (!room) return;
-            const { regVal, discVal } = readInlineRoomPrices(id);
-            if (!regVal || regVal < 0) {
-                showAdminToast('Please enter a valid Regular Price', 'danger');
+            const { liveVal, cutVal } = readInlineRoomPrices(id);
+            if (!liveVal || liveVal < 0) {
+                showAdminToast('Please enter a valid Website Price', 'danger');
                 return;
             }
-            if (discVal !== null && discVal < 0) {
-                showAdminToast('Offer price cannot be negative', 'danger');
+            if (cutVal !== null && cutVal < 0) {
+                showAdminToast('Cut price cannot be negative', 'danger');
                 return;
             }
-            HotelStore.saveRoom({
-                ...room,
-                price_per_night: regVal,
-                discount_price: (discVal !== null && discVal > 0) ? discVal : null
-            });
+            const priceFields = buildRoomPriceFields(liveVal, cutVal);
+            HotelStore.saveRoom({ ...room, ...priceFields });
             renderRoomsTable();
             const synced = await HotelStore.flushSync();
             showAdminToast(synced
-                ? `Updated "${room.title}" price across all devices!`
+                ? `Updated "${room.title}" to ${formatINR(liveVal)} across all devices!`
                 : `Updated "${room.title}" locally (server sync unavailable).`);
         }
 
         async function saveAllRoomPrices() {
             const rooms = HotelStore.getRooms();
             for (const room of rooms) {
-                const { regVal, discVal } = readInlineRoomPrices(room.id);
-                if (!regVal || regVal < 0 || (discVal !== null && discVal < 0)) {
+                const { liveVal, cutVal } = readInlineRoomPrices(room.id);
+                if (!liveVal || liveVal < 0 || (cutVal !== null && cutVal < 0)) {
                     showAdminToast(`Invalid price entered for "${room.title}"`, 'danger');
                     return;
                 }
-                HotelStore.saveRoom({
-                    ...room,
-                    price_per_night: regVal,
-                    discount_price: (discVal !== null && discVal > 0) ? discVal : null
-                });
+                const priceFields = buildRoomPriceFields(liveVal, cutVal);
+                HotelStore.saveRoom({ ...room, ...priceFields });
             }
             renderRoomsTable();
             const synced = await HotelStore.flushSync();
@@ -286,8 +305,8 @@
             document.getElementById('room_id').value = room ? room.id : '';
             document.getElementById('room_title').value = room ? room.title : '';
             document.getElementById('room_category').value = room ? room.category : 'Deluxe';
-            document.getElementById('room_price').value = room ? room.price_per_night : '';
-            document.getElementById('room_discount').value = room ? (room.discount_price || '') : '';
+            document.getElementById('room_price').value = room ? getEffectivePrice(room) : '';
+            document.getElementById('room_discount').value = room ? getCutPrice(room) : '';
             document.getElementById('room_bed').value = room ? (room.bed_type || '') : 'King Bed';
             document.getElementById('room_adults').value = room ? (room.capacity_adults || 2) : 2;
             document.getElementById('room_sqft').value = room ? (room.size_sqft || '') : 400;
@@ -322,11 +341,15 @@
             const amenitiesStr = document.getElementById('room_amenities').value;
             const amenitiesArr = amenitiesStr.split(',').map(s => s.trim()).filter(Boolean);
 
+            const liveVal = Number(document.getElementById('room_price').value);
+            const cutRaw = document.getElementById('room_discount').value.trim();
+            const cutVal = cutRaw !== '' ? Number(cutRaw) : null;
+            const priceFields = buildRoomPriceFields(liveVal, cutVal);
+
             const roomData = {
                 title: document.getElementById('room_title').value.trim(),
                 category: document.getElementById('room_category').value,
-                price_per_night: Number(document.getElementById('room_price').value),
-                discount_price: document.getElementById('room_discount').value ? Number(document.getElementById('room_discount').value) : null,
+                ...priceFields,
                 bed_type: document.getElementById('room_bed').value.trim(),
                 capacity_adults: Number(document.getElementById('room_adults').value) || 2,
                 size_sqft: Number(document.getElementById('room_sqft').value) || 400,

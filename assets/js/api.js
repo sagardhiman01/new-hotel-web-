@@ -754,3 +754,11 @@ document.addEventListener('visibilitychange', () => {
         });
     }
 });
+
+window.addEventListener('focus', () => {
+    if (window.HotelStore && typeof HotelStore.syncFromServer === 'function') {
+        HotelStore.syncFromServer().then((synced) => {
+            if (synced) hydrateAllPublicSections();
+        });
+    }
+});
