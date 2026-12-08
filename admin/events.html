@@ -113,6 +113,7 @@
                 e.preventDefault();
                 saveEventData();
             });
+            window.addEventListener('hotelstore:synced', () => renderEvents());
         });
 
         function renderEvents() {

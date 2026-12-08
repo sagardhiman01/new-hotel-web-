@@ -144,13 +144,32 @@ function initAdminPage(activePageName, pageTitle = 'Executive Portal') {
                 <h1 class="font-heading admin-topbar-title">${pageTitle}</h1>
             </div>
             <div class="admin-topbar-actions" style="display:flex;align-items:center;gap:1rem;flex-shrink:0;">
-                <div class="admin-topbar-location">
-                    <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#10b981;"></span>
-                    <span>Hotel Varn Inn By Epsilon • Roorkee</span>
+                <div class="admin-topbar-location" id="adminSyncBadge">
+                    <span id="adminSyncDot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#f59e0b;"></span>
+                    <span id="adminSyncText">Checking Sync...</span>
                 </div>
                 <a href="../index.html" target="_blank" class="btn btn-adm-gold btn-adm-sm" style="text-decoration:none;">Live Site ↗</a>
             </div>
         `;
+
+        const updateSyncBadge = (multiDevice) => {
+            const dot = document.getElementById('adminSyncDot');
+            const txt = document.getElementById('adminSyncText');
+            if (!dot || !txt) return;
+            if (multiDevice) {
+                dot.style.background = '#10b981';
+                txt.textContent = 'Multi-Device Sync Active';
+            } else {
+                dot.style.background = '#f59e0b';
+                txt.textContent = 'Local Browser Mode';
+            }
+        };
+
+        if (window.HotelStore && typeof HotelStore.syncFromServer === 'function') {
+            HotelStore.syncFromServer().then(updateSyncBadge);
+        } else {
+            updateSyncBadge(false);
+        }
 
         let backdrop = document.getElementById('adminSidebarBackdrop');
         if (!backdrop) {

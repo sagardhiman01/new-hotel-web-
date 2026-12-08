@@ -87,6 +87,7 @@
                 e.preventDefault();
                 saveAmenityData();
             });
+            window.addEventListener('hotelstore:synced', () => renderAmenities());
         });
 
         function renderAmenities() {

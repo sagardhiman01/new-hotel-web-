@@ -162,6 +162,8 @@
                 e.preventDefault();
                 saveRoomData();
             });
+
+            window.addEventListener('hotelstore:synced', () => renderRoomsTable());
         });
 
         function getEffectivePrice(r) {
@@ -233,7 +235,7 @@
             return { regVal, discVal };
         }
 
-        function updateRoomPrice(id) {
+        async function updateRoomPrice(id) {
             const room = HotelStore.getRooms().find(r => Number(r.id) === Number(id));
             if (!room) return;
             const { regVal, discVal } = readInlineRoomPrices(id);
@@ -250,11 +252,14 @@
                 price_per_night: regVal,
                 discount_price: (discVal !== null && discVal > 0) ? discVal : null
             });
-            showAdminToast(`Updated "${room.title}" price! Website UI synced.`);
             renderRoomsTable();
+            const synced = await HotelStore.flushSync();
+            showAdminToast(synced
+                ? `Updated "${room.title}" price across all devices!`
+                : `Updated "${room.title}" locally (server sync unavailable).`);
         }
 
-        function saveAllRoomPrices() {
+        async function saveAllRoomPrices() {
             const rooms = HotelStore.getRooms();
             for (const room of rooms) {
                 const { regVal, discVal } = readInlineRoomPrices(room.id);
@@ -268,8 +273,11 @@
                     discount_price: (discVal !== null && discVal > 0) ? discVal : null
                 });
             }
-            showAdminToast('All room prices updated on the live website!');
             renderRoomsTable();
+            const synced = await HotelStore.flushSync();
+            showAdminToast(synced
+                ? 'All room prices updated across all devices!'
+                : 'All room prices saved locally (server sync unavailable).');
         }
 
         function openRoomModal(room = null) {
@@ -309,7 +317,7 @@
             }
         }
 
-        function saveRoomData() {
+        async function saveRoomData() {
             const id = document.getElementById('room_id').value;
             const amenitiesStr = document.getElementById('room_amenities').value;
             const amenitiesArr = amenitiesStr.split(',').map(s => s.trim()).filter(Boolean);
@@ -332,9 +340,12 @@
             if (id) roomData.id = Number(id);
 
             HotelStore.saveRoom(roomData);
-            showAdminToast('Room saved! Live website updated.');
             closeRoomModal();
             renderRoomsTable();
+            const synced = await HotelStore.flushSync();
+            showAdminToast(synced
+                ? 'Room saved & synced across all devices!'
+                : 'Room saved locally (server sync unavailable).');
         }
     </script>
 </body>

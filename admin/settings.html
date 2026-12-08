@@ -131,9 +131,6 @@
         document.addEventListener('DOMContentLoaded', () => {
             initAdminPage('settings', 'Website Customizer (A to Z)');
 
-            const s = HotelStore.getSettings();
-
-            // Populate form fields
             const fields = [
                 'hotel_name', 'hotel_brand', 'banner_status', 'tagline',
                 'phone_1', 'phone_2', 'whatsapp', 'email',
@@ -141,10 +138,16 @@
                 'sky_lounge_hours', 'restaurant_hours'
             ];
 
-            fields.forEach(f => {
-                const el = document.getElementById(f);
-                if (el && s[f] !== undefined) el.value = s[f];
-            });
+            function populateSettingsForm() {
+                const s = HotelStore.getSettings();
+                fields.forEach(f => {
+                    const el = document.getElementById(f);
+                    if (el && s[f] !== undefined) el.value = s[f];
+                });
+            }
+
+            populateSettingsForm();
+            window.addEventListener('hotelstore:synced', populateSettingsForm);
 
             // Form Submit
             document.getElementById('settingsForm').addEventListener('submit', (e) => {

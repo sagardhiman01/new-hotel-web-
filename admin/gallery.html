@@ -93,6 +93,7 @@
                 e.preventDefault();
                 savePhoto();
             });
+            window.addEventListener('hotelstore:synced', () => renderGallery());
         });
 
         function renderGallery() {

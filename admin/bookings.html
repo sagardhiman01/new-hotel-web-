@@ -65,6 +65,7 @@
         document.addEventListener('DOMContentLoaded', () => {
             initAdminPage('bookings', 'Guest Reservations');
             renderBookings();
+            window.addEventListener('hotelstore:synced', () => renderBookings());
         });
 
         function filterBookings(status) {

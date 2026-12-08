@@ -1,0 +1,4 @@
+# Runtime shared store (created/updated dynamically by server.js / api/store.php)
+data/
+node_modules/
+.DS_Store

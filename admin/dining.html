@@ -110,6 +110,7 @@
                 e.preventDefault();
                 saveDishData();
             });
+            window.addEventListener('hotelstore:synced', () => renderMenu());
         });
 
         function renderMenu() {

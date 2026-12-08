@@ -39,6 +39,7 @@
         document.addEventListener('DOMContentLoaded', () => {
             initAdminPage('messages', 'Guest Inquiries');
             renderMessages();
+            window.addEventListener('hotelstore:synced', () => renderMessages());
         });
 
         function renderMessages() {

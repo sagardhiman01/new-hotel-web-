@@ -698,6 +698,12 @@ document.addEventListener('DOMContentLoaded', () => {
     hydrateAllPublicSections();
     initBookingFormEnhancements();
 
+    if (window.HotelStore && typeof HotelStore.syncFromServer === 'function') {
+        HotelStore.syncFromServer().then((synced) => {
+            if (synced) hydrateAllPublicSections();
+        });
+    }
+
     // Attach booking form listener
     const bookingForm = document.getElementById('globalBookingForm');
     if (bookingForm) {
@@ -733,5 +739,18 @@ window.addEventListener('storage', (e) => {
 window.addEventListener('pageshow', (e) => {
     if (e.persisted) {
         hydrateAllPublicSections();
+    }
+    if (window.HotelStore && typeof HotelStore.syncFromServer === 'function') {
+        HotelStore.syncFromServer().then((synced) => {
+            if (synced) hydrateAllPublicSections();
+        });
+    }
+});
+
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && window.HotelStore && typeof HotelStore.syncFromServer === 'function') {
+        HotelStore.syncFromServer().then((synced) => {
+            if (synced) hydrateAllPublicSections();
+        });
     }
 });
